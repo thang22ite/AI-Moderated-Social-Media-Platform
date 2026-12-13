@@ -1,0 +1,9 @@
+flask
+flask-cors
+gunicorn
+joblib
+regex
+scikit-learn
+pillow
+opencv-python-headless
+nudenet

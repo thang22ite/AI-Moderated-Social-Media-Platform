@@ -1,0 +1,135 @@
+﻿TRƯỜNG ĐẠI HỌC CÔNG NGHỆ THÔNG TIN VÀ TRUYỀN THÔNG VIỆT- HÀN
+KHOA KHOA HỌC MÁY TÍNH
+CỘNG HOÀ XÃ HỘI CHỦ NGHĨA VIỆT NAM
+         Độc lập - Tự do - Hạnh phúc
+ĐỀ CƯƠNG CHI TIẾT ĐỒ ÁN TỐT NGHIỆP
+Tên đề tài : Xây dựng ứng dụng mạng xã hội đa nền tảng tích hợp mô hình học máy kiểm duyệt tự động nội dung độc hại đa phương thức (văn bản, hình ảnh, video)
+(Development of a Cross-Platform Social Networking Application with Machine Learning-Based Automated Moderation of Multimodal Toxic Content)
+Sinh viên thực hiện: Phan Hữu Thắng
+TT
+Họ và tên sinh viên
+MSV
+Lớp
+Ngành
+1
+Phan Hữu Thắng
+22IT.EB072
+22ITe
+Công nghệ phần mềm
+Người hướng dẫn: Ths. Võ Ngọc Đạt
+Lý do chọn đề tài
+Bùng nổ của mạng xã hội hình ảnh/video ngắn: Hiện nay, nhu cầu kết nối, sáng tạo và chia sẻ khoảnh khắc qua hình ảnh, video ngắn (Reels, Stories) và tin nhắn thời gian thực là nhu cầu thiết yếu hàng ngày của hàng tỷ người dùng trên toàn cầu (điển hình như Instagram, TikTok).
+Vấn nạn nội dung độc hại trên không gian mạng: Đi kèm với tốc độ lan truyền nhanh là các hệ quả tiêu cực như: ngôn từ thù ghét (hate speech), xúc phạm cá nhân (insult), đe dọa (threat), bình luận tục tĩu (obscene) và hình ảnh/video nhạy cảm, bạo lực (NSFW). Các nền tảng truyền thống thường dựa vào báo cáo thủ công của người dùng hoặc đội ngũ kiểm duyệt viên, dẫn đến độ trễ lớn và quá tải nhân sự.
+Để mang lại trải nghiệm tối ưu, tầng giao diện cần được chuyên biệt hóa: ứng dụng di động bản địa mượt mà trên Flutter (Android/iOS), song song với phiên bản Web và Cổng quản trị điều hành (Admin Portal) chuẩn doanh nghiệp, hướng module mạnh mẽ với Angular (TypeScript).
+Nhu cầu tự chủ kiến trúc Backend phân tán hiệu năng cao: việc xây dựng mạng xã hội hiện đại đòi hỏi một hệ thống máy chủ có khả năng mở rộng cao (scalability), chịu tải lớn (high concurrency), độc lập nghiệp vụ và không bị ràng buộc bởi các nền tảng dịch vụ có sẵn (BaaS như Firebase hay Supabase). Do đó, việc nghiên cứu áp dụng kiến trúc Microservices với Golang (Clean Architecture, DDD, CQRS, gRPC) kết hợp cơ chế kiểm duyệt tự động bằng Trí tuệ nhân tạo (AI) là một giải pháp cấp thiết, hiện đại và mang tính thực tiễn cao. 
+Mục tiêu và nhiệm vụ đề tài
+Mục tiêu chung
+Xây dựng một hệ sinh thái mạng xã hội chia sẻ đa phương tiện hoàn chỉnh trên cả hai nền tảng Di động (Android/iOS) và Web, được trang bị cơ chế tự động kiểm duyệt nội dung độc hại bằng AI trước/sau khi xuất bản, đồng thời cung cấp cổng quản trị trực quan cho người kiểm duyệt. 
+Mục tiêu cụ thể
+Phát triển ứng dụng di động (Flutter Mobile Client): Xây dựng ứng dụng mượt mà với đầy đủ nghiệp vụ: Bảng tin (Feed), Tin 24h (Stories), Video ngắn (Reels), Nhắn tin tức thời WebSocket (Chat 1-1, Nhóm, Reaction, Reply), Tìm kiếm & Khám phá (Explore), Trang cá nhân và Báo cáo vi phạm.
+Phát triển ứng dụng Web người dùng (Angular Web Client): Xây dựng phiên bản Web SPA bằng Angular (TypeScript, RxJS, Standalone Components), đồng bộ dữ liệu thời gian thực và tối ưu hiển thị trên trình duyệt máy tính để bàn.
+Phát triển Cổng quản trị nội dung (Angular Admin Dashboard): Xây dựng bảng điều khiển quản trị bằng Angular giúp Admin/Moderator giám sát chỉ số thời gian thực, quản lý người dùng, xử lý báo cáo vi phạm, kích hoạt duyệt AI hàng loạt (Batch AI Moderation) và công cụ AI Playground.Xây dựng mô hình AI kiểm duyệt văn bản & đa phương tiện:
+Xây dựng cụm Go Backend Microservices:
+API Gateway (Port 8000): Đóng vai trò Reverse Proxy, định tuyến tập trung, xử lý CORS và kiểm tra xác thực.
+Identity Service (Port 8001 / gRPC 50051): Quản lý định danh, Đăng ký, Đăng nhập, Profile, Follow/Following, cơ chế Access Token (15 phút) và Refresh Token Rotation (7 ngày) an toàn.
+Post Service (Port 8002 / gRPC 50052): Quản lý bài viết, stories 24h, bình luận phân cấp (replied comments), lưu bài viết (bookmarks). Tự động gọi sang AI kiểm duyệt khi có nội dung mới.
+Chat Service (Port 8003 / gRPC 50053): Quản lý hội thoại 1-1 và nhóm chat, điều phối kết nối thời gian thực bằng Gorilla WebSocket hai chiều.
+Admin Service (Port 8005): Cung cấp API thống kê số liệu, duyệt báo cáo vi phạm với cơ chế giao dịch (Transaction) và kích hoạt quét AI hàng loạt.
+Xây dựng AI Microservice kiểm duyệt đa phương thức:
+NLP văn bản: Mô hình Machine Learning phân loại đa nhãn (Multi-label classification) phát hiện 6 nhãn vi phạm trong bình luận: toxic, severe_toxic, obscene, threat, insult, identity_hate.
+Thị giác máy tính (Computer Vision): Bộ lọc hình ảnh/video (NudeNet, OpenCV) trích xuất khung hình đại diện (key frames) để ngăn chặn nội dung nhạy cảm, phản cảm.
+Thiết kế Backend & Database tối ưu: Sử dụng Supabase (PostgreSQL) hỗ trợ Row Level Security (RLS), cơ chế Realtime WebSocket cho tin nhắn và thông báo đẩy (Firebase Cloud Messaging).
+Nhiệm vụ
+Khảo sát luồng nghiệp vụ mạng xã hội chuẩn Instagram và thiết kế ranh giới nghiệp vụ (Bounded Contexts) theo Domain-Driven Design (DDD).
+Thiết kế phân rã cơ sở dữ liệu PostgreSQL 16 thành 4 Schemas độc lập (identity_schema, post_schema, chat_schema, admin_schema), cấu hình chỉ mục tối ưu và viết kịch bản Goose Migrations + Sqlc.
+Lập trình cụm dịch vụ Golang Microservices theo chuẩn Clean Architecture, CQRS và giao tiếp nội bộ qua gRPC/Protobuf.
+Huấn luyện và đóng gói mô hình AI kiểm duyệt nội dung thành Flask API Microservice độc lập.
+Phát triển ứng dụng Mobile bằng Flutter (BLoC Pattern) và ứng dụng Web + Admin bằng Angular (TypeScript, Reactive Forms, RxJS).
+Đóng gói toàn bộ hệ thống bằng Docker, Docker Compose và xây dựng kịch bản kiểm thử tự động End-to-End (E2E).
+Đối tượng và phạm vi đề tài
+Đối tượng nghiên cứu
+Kỹ thuật lập trình ứng dụng di động đa nền tảng với Flutter và quản lý trạng thái nâng cao với BLoC/HydratedBloc.
+Kỹ thuật phát triển ứng dụng Web doanh nghiệp với Angular, lập trình phản ứng với RxJS, quản lý trạng thái và kiến trúc Component-based.
+Kiến trúc hệ thống phân tán vi dịch vụ (Microservices Architecture), mô hình API Gateway, giao thức truyền thông hiệu năng cao gRPC / Protocol Buffers.
+Các mẫu thiết kế kiến trúc phần mềm: Clean Architecture, Domain-Driven Design (DDD), Command Query Responsibility Segregation (CQRS).
+Kỹ thuật xử lý thời gian thực hai chiều với WebSocket (Gorilla WebSocket Hub).
+Thuật toán Xử lý ngôn ngữ tự nhiên (NLP) phân loại văn bản đa nhãn và mô hình Thị giác máy tính nhận diện nội dung nhạy cảm.
+Cơ chế xác thực phi tập trung với JWT (Access/Refresh Token) và phân quyền kiểm soát truy cập theo vai trò (RBAC).
+Phạm vi đề tài
+Công nghệ sử dụng:
+Mobile Client: Flutter 3.x, Dart, BLoC Pattern, GoRouter, Firebase Cloud Messaging.
+Web Client & Admin Dashboard: Angular (v17/v18+), TypeScript, RxJS, Angular Material/Tailwind CSS, Chart.js.
+Backend Microservices: Golang 1.25, Gin Framework, gRPC / Protocol Buffers, sqlc, Goose Migration, Gorilla WebSocket.
+Cơ sở dữ liệu & Cache: PostgreSQL 16 (phân rã 4 Schemas), Redis 7.
+AI Microservice: Python 3.10, Scikit-learn, TF-IDF, Multinomial Naive Bayes, NudeNet, OpenCV, Flask API.
+DevOps & Môi trường: Docker, Docker Compose (Multi-stage build).
+Giới hạn phạm vi chức năng: Tập trung vào các nghiệp vụ cốt lõi của mạng xã hội (tương tác, đăng tải, nhắn tin, câu chuyện) kết hợp quy trình kiểm duyệt nội dung độc hại; không đi sâu vào các nghiệp vụ thương mại điện tử (Shopping), quảng cáo hay thanh toán trực tuyến.
+Phương pháp thực hiện
+Phương pháp nghiên cứu lý thuyết:
+Nghiên cứu kiến trúc phần mềm phân tán (Microservices), nguyên lý thiết kế Clean Architecture, DDD, CQRS trong Golang.
+Nghiên cứu cơ chế truyền thông nội bộ nhị phân gRPC/Protobuf so với REST truyền thống.
+Nghiên cứu lập trình phản ứng hướng luồng (Reactive Programming) với RxJS và kiến trúc ứng dụng Web SPA trong Angular.
+Nghiên cứu các phương pháp trích xuất đặc trưng văn bản (TF-IDF n-grams) và các thuật toán học máy phân loại văn bản đa nhãn.
+Phương pháp xử lý dữ liệu và xây dựng mô hình AI:
+Thu thập và tiền xử lý bộ dữ liệu gồm hơn 159.000 mẫu bình luận có gắn nhãn đa phân lớp.
+Xây dựng pipeline tiền xử lý: chuẩn hóa văn bản Tiếng Việt, loại bỏ ký tự nhiễu/emoji, tách từ.
+Huấn luyện mô hình và đánh giá qua các chỉ số: Subset Accuracy, Hamming Loss, F1-Score, Precision, Recall.
+Xây dựng module trích xuất khung hình đại diện (key frames) từ video để quét qua mô hình NudeNet.
+Phương pháp phát triển phần mềm (Mô hình Agile / Scrum):
+Sprint 1: Phân tích ranh giới nghiệp vụ (DDD), thiết kế 4 Schemas PostgreSQL, tạo Goose migrations.
+Sprint 2: Xây dựng Backend Core, API Gateway và các Microservices Golang (Identity, Post, Chat, Admin) kèm gRPC.
+Sprint 3: Xây dựng AI Moderation Microservice, đấu nối kiểm duyệt tự động từ Post Service.
+Sprint 4: Phát triển ứng dụng di động Flutter Mobile Client (BLoC).
+Sprint 5: Phát triển ứng dụng Angular Web Client và Angular Admin Dashboard.
+Sprint 6: Đóng gói Docker Compose toàn hệ thống, kiểm thử tự động End-to-End (E2E), tối ưu hóa hiệu năng và triển khai.
+Phương pháp kiểm thử và đánh giá:
+Kiểm thử đơn vị (Unit Test) cho các Repository, Service layer và BLoC/Angular Services.
+Kiểm thử tích hợp tự động toàn diện (End-to-End Testing) với kịch bản test_e2e.py quét 14 luồng nghiệp vụ liên hoàn từ Auth, Post, Reaction, Comment, WebSocket Chat, AI Blocking (Code 50002) đến Admin Report Action.
+Đánh giá hiệu năng thời gian phản hồi (Latency) và độ chịu tải của cụm Go Microservices.
+Dự kiến kết quả
+Sản phẩm phần mềm hoàn chỉnh:
+Ứng dụng di động Flutter (Android/iOS): Giao diện chuẩn Instagram, hỗ trợ Feed, Stories có trình biên tập sticker, Reels player, Chat realtime (phản hồi, thả reaction emoji, chia sẻ bài viết), Lưu bài viết và Thông báo đẩy FCM.
+Ứng dụng Web người dùng Angular (Angular Web App): Ứng dụng Single Page Application mượt mà, hỗ trợ duyệt bài viết, xem stories, bình luận, chat thời gian thực và tương thích trên các trình duyệt máy tính hiện đại.
+Cổng quản trị nội dung Angular (Angular Admin Dashboard): Bảng số liệu thống kê thời gian thực, công cụ kiểm duyệt báo cáo vi phạm theo Transaction, công cụ kích hoạt kiểm duyệt AI hàng loạt (Batch Moderation) cho Posts/Stories/Comments và Playground thử nghiệm mô hình AI.
+Cụm Backend Microservices Golang: Hệ thống gồm 5 microservices độc lập (Gateway, Identity, Post, Chat, Admin) xây dựng theo Clean Architecture, giao tiếp gRPC nội bộ tốc độ cao, hỗ trợ WebSocket realtime hai chiều.
+Hệ thống lưu trữ CSDL & Cache: PostgreSQL 16 phân rã 4 Schemas độc lập không dùng khóa ngoại vật lý chéo service; Redis 7 tối ưu bộ đệm.
+Mô hình & Dịch vụ AI (AI Microservice): API Flask độc lập chấm điểm độc hại từ 0-100%, phân loại chuẩn xác 6 nhãn vi phạm với độ chính xác đạt trên 90%, tự động ngăn chặn nội dung phản cảm.
+Hệ thống điều phối Docker: Toàn bộ hệ sinh thái (9 services) được đóng gói độc lập và khởi chạy đồng bộ chỉ bằng một lệnh docker compose up.
+Tài liệu bàn giao:
+Bản báo cáo đồ án tốt nghiệp chuẩn chỉnh (khoảng 80 - 120 trang) gồm đầy đủ sơ đồ kiến trúc (Use Case, ERD, Sequence, Activity, Architecture diagrams).
+Slide thuyết trình đồ án và video demo các kịch bản sử dụng thực tế.
+Ý nghĩa khoa học và thực tiễn
+a. Ý nghĩa khoa học
+Làm chủ và hiện thực hóa thành công mô hình kiến trúc phân tán Microservices kết hợp Clean Architecture, DDD, CQRS và gRPC bằng ngôn ngữ Golang vào bài toán phát triển mạng xã hội quy mô lớn.
+Chứng minh tính hiệu quả của việc phân tách hoàn toàn Client - Server: tách biệt ứng dụng di động (Flutter), ứng dụng web (Angular) và hệ thống máy chủ (Golang), loại bỏ hoàn toàn sự phụ thuộc vào các giải pháp BaaS trọn gói.
+Hiện thực hóa giải pháp kiểm duyệt kết hợp (Hybrid Moderation): kết hợp AI tự động thời gian thực với quy trình rà soát của con người (Human-in-the-loop) qua cổng quản trị Angular. 
+b. Ý nghĩa thực tiễn
+Xây dựng một môi trường mạng xã hội văn minh, an toàn, bảo vệ người dùng (đặc biệt là thanh thiếu niên) trước bạo lực mạng, ngôn từ thù ghét và văn hóa phẩm đồi trụy.
+Tiết kiệm tới 80% chi phí và nhân lực vận hành kiểm duyệt thủ công cho doanh nghiệp.
+Kiến trúc Microservices và mô hình AI có khả năng mở rộng cao, dễ dàng áp dụng cho các nền tảng diễn đàn, phần bình luận của trang thương mại điện tử hoặc cổng thông tin doanh nghiệp.
+Dự kiến tiến độ thực hiện
+Tuần
+Nội dung thực hiện
+Tuần 1 -Tuần 2
+Nhận đề tài, thống nhất mục tiêu và phạm vi. Khảo sát yêu cầu, nghiên cứu tài liệu về Flutter BLoC, Angular SPA, kiến trúc Golang Microservices, gRPC và các mô hình NLP/Computer Vision.
+Tuần 3- Tuần 4
+Thiết kế kiến trúc tổng thể (System Architecture) theo mô hình Microservices & Clean Architecture. Thiết kế phân rã CSDL PostgreSQL 16 thành 4 schemas, cấu hình Redis và viết kịch bản Goose Migrations + Sqlc queries.
+Tuần 5- Tuần 7
+Xây dựng các Go Microservices (Identity Service, Post Service, API Gateway); Huấn luyện mô hình Machine Learning NLP và xử lý ảnh; Đấu nối API kiểm duyệt tự động từ Post Service sang AI Microservice.
+Tuần 8- Tuần 9 
+Phát triển Chat Service với kết nối WebSocket realtime hai chiều (Gorilla WebSocket Hub) hỗ trợ chat 1-1, nhóm chat, emoji reaction; Phát triển ứng dụng di động Flutter Mobile Client (Auth, Feed, Stories, Chat).
+Tuần 10 - Tuần 11
+Phát triển Admin Service (Go); Xây dựng ứng dụng Angular Web Client và Angular Admin Dashboard (kết nối trực tiếp Go API Gateway qua REST API và WebSocket).
+Tuần 12 - Tuần 13
+Đóng gói toàn bộ 9 services bằng Docker và Docker Compose; Viết kịch bản kiểm thử tự động End-to-End (test_e2e.py); Đo lường hiệu năng tải và tinh chỉnh tối ưu hệ thống.
+Tuần 14 -Tuần 15
+Hoàn thiện báo cáo đồ án tốt nghiệp, chuẩn bị Slide thuyết trình, quay video demo kịch bản thực tế; Báo cáo thử trước GVHD và nghiệm thu đề tài.
+Người hướng dẫn
+(ký và ghi rõ họ tên)
+Đà Nẵng, ngày 26 tháng 09 năm2026
+Sinh viên
+             (ký và ghi rõ họ tên)
+Thang
+Phan Hữu Thắng
+   Khoa/Bộ môn
+  (ký và ghi rõ họ tên)

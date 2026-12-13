@@ -1,0 +1,154 @@
+﻿-- WARNING: This schema is for context only and is not meant to be run.
+-- Table order and constraints may not be valid for execution.
+CREATE TABLE public.profiles (
+  id uuid NOT NULL,
+  email text NOT NULL UNIQUE,
+  username text CHECK (char_length(username) >= 3 AND char_length(username) <= 16),
+  avatar_url text,
+  push_token text,
+  full_name text,
+  CONSTRAINT profiles_pkey PRIMARY KEY (id),
+  CONSTRAINT profiles_id_fkey FOREIGN KEY (id) REFERENCES auth.users(id)
+);
+CREATE TABLE public.posts (
+  user_id uuid NOT NULL,
+  caption text,
+  updated_at timestamp with time zone,
+  media text,
+  id uuid NOT NULL DEFAULT gen_random_uuid(),
+  created_at timestamp with time zone NOT NULL DEFAULT now(),
+  CONSTRAINT posts_pkey PRIMARY KEY (id),
+  CONSTRAINT posts_user_id_fkey FOREIGN KEY (user_id) REFERENCES public.profiles(id)
+);
+CREATE TABLE public.videos (
+  id uuid NOT NULL,
+  owner_id uuid NOT NULL,
+  url text NOT NULL,
+  first_frame_url text NOT NULL,
+  blur_hash text NOT NULL,
+  CONSTRAINT videos_pkey PRIMARY KEY (id),
+  CONSTRAINT videos_user_id_fkey FOREIGN KEY (owner_id) REFERENCES public.profiles(id)
+);
+CREATE TABLE public.images (
+  id uuid NOT NULL,
+  owner_id uuid NOT NULL,
+  url text NOT NULL,
+  blur_hash text,
+  CONSTRAINT images_pkey PRIMARY KEY (id),
+  CONSTRAINT images_owner_id_fkey FOREIGN KEY (owner_id) REFERENCES public.profiles(id)
+);
+CREATE TABLE public.comments (
+  id uuid NOT NULL,
+  post_id uuid NOT NULL,
+  user_id uuid NOT NULL,
+  content text NOT NULL,
+  replied_to_comment_id uuid,
+  created_at timestamp with time zone NOT NULL DEFAULT now(),
+  is_blocked boolean DEFAULT false,
+  toxicity_score integer DEFAULT 0,
+  moderation_labels ARRAY DEFAULT '{}'::text[],
+  moderation_status text DEFAULT 'pending'::text,
+  moderation_reason text,
+  moderated_at timestamp with time zone,
+  CONSTRAINT comments_pkey PRIMARY KEY (id),
+  CONSTRAINT comments_post_id_fkey FOREIGN KEY (post_id) REFERENCES public.posts(id),
+  CONSTRAINT comments_replied_to_comment_id_fkey FOREIGN KEY (replied_to_comment_id) REFERENCES public.comments(id),
+  CONSTRAINT comments_user_id_fkey FOREIGN KEY (user_id) REFERENCES public.profiles(id)
+);
+CREATE TABLE public.likes (
+  post_id uuid,
+  user_id uuid NOT NULL,
+  comment_id uuid,
+  id uuid NOT NULL DEFAULT gen_random_uuid(),
+  CONSTRAINT likes_pkey PRIMARY KEY (id),
+  CONSTRAINT likes_comment_id_fkey FOREIGN KEY (comment_id) REFERENCES public.comments(id),
+  CONSTRAINT likes_post_id_fkey FOREIGN KEY (post_id) REFERENCES public.posts(id),
+  CONSTRAINT likes_user_id_fkey FOREIGN KEY (user_id) REFERENCES public.profiles(id)
+);
+CREATE TABLE public.subscriptions (
+  subscriber_id uuid NOT NULL,
+  subscribed_to_id uuid NOT NULL,
+  id uuid NOT NULL DEFAULT gen_random_uuid(),
+  CONSTRAINT subscriptions_pkey PRIMARY KEY (id),
+  CONSTRAINT subscriptions_subscribed_to_id_fkey FOREIGN KEY (subscribed_to_id) REFERENCES public.profiles(id),
+  CONSTRAINT subscriptions_subscriber_id_fkey FOREIGN KEY (subscriber_id) REFERENCES public.profiles(id)
+);
+CREATE TABLE public.conversations (
+  type USER-DEFINED NOT NULL,
+  name text NOT NULL,
+  id uuid NOT NULL DEFAULT gen_random_uuid(),
+  created_at timestamp with time zone NOT NULL DEFAULT now(),
+  updated_at timestamp with time zone NOT NULL DEFAULT now(),
+  CONSTRAINT conversations_pkey PRIMARY KEY (id)
+);
+CREATE TABLE public.participants (
+  user_id uuid NOT NULL,
+  conversation_id uuid NOT NULL,
+  id uuid NOT NULL DEFAULT gen_random_uuid(),
+  CONSTRAINT participants_pkey PRIMARY KEY (id),
+  CONSTRAINT participants_conversation_id_fkey FOREIGN KEY (conversation_id) REFERENCES public.conversations(id),
+  CONSTRAINT participants_user_id_fkey FOREIGN KEY (user_id) REFERENCES public.profiles(id)
+);
+CREATE TABLE public.messages (
+  id uuid NOT NULL,
+  conversation_id uuid NOT NULL,
+  from_id uuid NOT NULL,
+  type USER-DEFINED NOT NULL,
+  message text NOT NULL,
+  reply_message_id uuid,
+  reply_message_username text,
+  reply_message_attachment_url text,
+  shared_post_id uuid,
+  created_at timestamp with time zone NOT NULL DEFAULT (now() AT TIME ZONE 'utc'::text),
+  updated_at timestamp with time zone NOT NULL DEFAULT (now() AT TIME ZONE 'utc'::text),
+  is_read integer NOT NULL DEFAULT 0,
+  is_deleted integer NOT NULL DEFAULT 0,
+  is_edited integer NOT NULL DEFAULT 0,
+  CONSTRAINT messages_pkey PRIMARY KEY (id),
+  CONSTRAINT check_participant FOREIGN KEY (from_id) REFERENCES public.participants(user_id),
+  CONSTRAINT check_participant FOREIGN KEY (conversation_id) REFERENCES public.participants(conversation_id),
+  CONSTRAINT messages_conversation_id_fkey FOREIGN KEY (conversation_id) REFERENCES public.conversations(id),
+  CONSTRAINT messages_reply_message_id_fkey FOREIGN KEY (reply_message_id) REFERENCES public.messages(id),
+  CONSTRAINT messages_shared_post_id_fkey FOREIGN KEY (shared_post_id) REFERENCES public.posts(id),
+  CONSTRAINT messages_user_id_fkey FOREIGN KEY (from_id) REFERENCES public.profiles(id)
+);
+CREATE TABLE public.attachments (
+  message_id uuid NOT NULL,
+  title text,
+  text text,
+  title_link text,
+  image_url text,
+  thumb_url text,
+  author_name text,
+  author_link text,
+  asset_url text,
+  og_scrape_url text,
+  type USER-DEFINED NOT NULL,
+  id uuid NOT NULL DEFAULT gen_random_uuid(),
+  CONSTRAINT attachments_pkey PRIMARY KEY (id),
+  CONSTRAINT attachments_message_id_fkey FOREIGN KEY (message_id) REFERENCES public.messages(id)
+);
+CREATE TABLE public.stories (
+  user_id uuid NOT NULL,
+  content_type USER-DEFINED NOT NULL,
+  content_url text NOT NULL,
+  duration integer,
+  id uuid NOT NULL DEFAULT gen_random_uuid(),
+  created_at timestamp with time zone NOT NULL DEFAULT (now() AT TIME ZONE 'utc'::text),
+  expires_at timestamp with time zone NOT NULL DEFAULT ((now() AT TIME ZONE 'utc'::text) + '1 day'::interval),
+  CONSTRAINT stories_pkey PRIMARY KEY (id),
+  CONSTRAINT stories_user_id_fkey FOREIGN KEY (user_id) REFERENCES public.profiles(id)
+);
+CREATE TABLE public.reports (
+  reporter_id uuid,
+  target_type text NOT NULL CHECK (target_type = ANY (ARRAY['post'::text, 'comment'::text, 'user'::text])),
+  target_id uuid NOT NULL,
+  reason text NOT NULL,
+  resolved_at timestamp with time zone,
+  id uuid NOT NULL DEFAULT gen_random_uuid(),
+  description text DEFAULT ''::text,
+  status text NOT NULL DEFAULT 'pending'::text CHECK (status = ANY (ARRAY['pending'::text, 'approved'::text, 'rejected'::text])),
+  created_at timestamp with time zone NOT NULL DEFAULT now(),
+  CONSTRAINT reports_pkey PRIMARY KEY (id),
+  CONSTRAINT reports_reporter_id_fkey FOREIGN KEY (reporter_id) REFERENCES public.profiles(id)
+);

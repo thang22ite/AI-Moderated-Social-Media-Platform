@@ -1,0 +1,255 @@
+# =========================================================================
+# INSTAGRAM CLONE WITH AI CONTENT MODERATION - FULL SYSTEM COMPOSE
+# Đồ Án Tốt Nghiệp: Hệ thống Microservices Go + AI Python + React Admin
+# Run: docker compose up -d --build
+# =========================================================================
+
+networks:
+  instagram-network:
+    name: instagram-network
+    driver: bridge
+
+volumes:
+  postgres_data:
+    driver: local
+  redis_data:
+    driver: local
+
+services:
+  # ─── 1. DATABASE (POSTGRESQL 16) ──────────────────────────────────────────
+  postgres:
+    image: postgres:16-alpine
+    container_name: instagram-postgres
+    restart: unless-stopped
+    ports:
+      - "5432:5432"
+    environment:
+      POSTGRES_USER: ${POSTGRES_USER:-postgres}
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:-postgres}
+      POSTGRES_DB: ${POSTGRES_DB:-instagram_db}
+    volumes:
+      - ./database_schema_complete.sql:/docker-entrypoint-initdb.d/01-init.sql:ro
+      - postgres_data:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U ${POSTGRES_USER:-postgres} -d ${POSTGRES_DB:-instagram_db}"]
+      interval: 5s
+      timeout: 5s
+      retries: 5
+    networks:
+      - instagram-network
+
+  # ─── 2. CACHE & IN-MEMORY (REDIS 7) ───────────────────────────────────────
+  redis:
+    image: redis:7-alpine
+    container_name: instagram-redis
+    restart: unless-stopped
+    ports:
+      - "6379:6379"
+    command: ["redis-server", "--requirepass", "${REDIS_PASSWORD:-redispassword}", "--appendonly", "yes"]
+    volumes:
+      - redis_data:/data
+    healthcheck:
+      test: ["CMD", "redis-cli", "-a", "${REDIS_PASSWORD:-redispassword}", "ping"]
+      interval: 5s
+      timeout: 5s
+      retries: 5
+    networks:
+      - instagram-network
+
+  # ─── 3. PYTHON AI MODERATION SERVICE (:5000) ─────────────────────────────
+  ai_service:
+    build:
+      context: ./ai_service/AIModel
+      dockerfile: Dockerfile
+    container_name: instagram-ai-moderation
+    restart: unless-stopped
+    expose:
+      - "5000"
+    environment:
+      - PYTHONUNBUFFERED=1
+      - UPLOAD_DIR=/app/uploads
+      - GATEWAY_INTERNAL_URL=http://gateway:8000
+    volumes:
+      - ./backend/uploads:/app/uploads:ro
+    healthcheck:
+      test: ["CMD", "python", "-c", "import urllib.request; urllib.request.urlopen('http://localhost:5000/health', timeout=5)"]
+      interval: 15s
+      timeout: 5s
+      retries: 3
+    networks:
+      - instagram-network
+
+  # ─── 4. IDENTITY SERVICE (:8001) ──────────────────────────────────────────
+  identity_service:
+    build:
+      context: ./backend
+      dockerfile: services/identity/Dockerfile
+    container_name: instagram-identity-service
+    restart: unless-stopped
+    expose:
+      - "8001"
+    environment:
+      POSTGRES_HOST: postgres
+      POSTGRES_PORT: 5432
+      POSTGRES_USER: ${POSTGRES_USER:-postgres}
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:-postgres}
+      POSTGRES_DB: ${POSTGRES_DB:-instagram_db}
+      POSTGRES_SSLMODE: disable
+      JWT_ACCESS_SECRET: ${JWT_ACCESS_SECRET:-super_secret_jwt_access_key}
+      JWT_REFRESH_SECRET: ${JWT_REFRESH_SECRET:-super_secret_jwt_refresh_key}
+      IDENTITY_HTTP_PORT: 8001
+      REDIS_HOST: redis
+      REDIS_PORT: 6379
+      REDIS_PASSWORD: ${REDIS_PASSWORD:-redispassword}
+    depends_on:
+      postgres:
+        condition: service_healthy
+      redis:
+        condition: service_healthy
+    networks:
+      - instagram-network
+
+  # ─── 5. POST SERVICE (:8002) ──────────────────────────────────────────────
+  post_service:
+    build:
+      context: ./backend
+      dockerfile: services/post/Dockerfile
+    container_name: instagram-post-service
+    restart: unless-stopped
+    expose:
+      - "8002"
+    environment:
+      POSTGRES_HOST: postgres
+      POSTGRES_PORT: 5432
+      POSTGRES_USER: ${POSTGRES_USER:-postgres}
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:-postgres}
+      POSTGRES_DB: ${POSTGRES_DB:-instagram_db}
+      POSTGRES_SSLMODE: disable
+      JWT_ACCESS_SECRET: ${JWT_ACCESS_SECRET:-super_secret_jwt_access_key}
+      JWT_REFRESH_SECRET: ${JWT_REFRESH_SECRET:-super_secret_jwt_refresh_key}
+      POST_HTTP_PORT: 8002
+      AI_SERVICE_URL: http://ai_service:5000
+      UPLOAD_DIR: /app/uploads
+    volumes:
+      - ./backend/uploads:/app/uploads
+    depends_on:
+      postgres:
+        condition: service_healthy
+      ai_service:
+        condition: service_started
+    networks:
+      - instagram-network
+
+  # ─── 6. CHAT SERVICE (:8003) ──────────────────────────────────────────────
+  chat_service:
+    build:
+      context: ./backend
+      dockerfile: services/chat/Dockerfile
+    container_name: instagram-chat-service
+    restart: unless-stopped
+    expose:
+      - "8003"
+    environment:
+      POSTGRES_HOST: postgres
+      POSTGRES_PORT: 5432
+      POSTGRES_USER: ${POSTGRES_USER:-postgres}
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:-postgres}
+      POSTGRES_DB: ${POSTGRES_DB:-instagram_db}
+      POSTGRES_SSLMODE: disable
+      JWT_ACCESS_SECRET: ${JWT_ACCESS_SECRET:-super_secret_jwt_access_key}
+      JWT_REFRESH_SECRET: ${JWT_REFRESH_SECRET:-super_secret_jwt_refresh_key}
+      CHAT_HTTP_PORT: 8003
+      REDIS_HOST: redis
+      REDIS_PORT: 6379
+      REDIS_PASSWORD: ${REDIS_PASSWORD:-redispassword}
+    depends_on:
+      postgres:
+        condition: service_healthy
+      redis:
+        condition: service_healthy
+    networks:
+      - instagram-network
+
+  # ─── 7. ADMIN SERVICE (:8005) ─────────────────────────────────────────────
+  admin_service:
+    build:
+      context: ./backend
+      dockerfile: services/admin/Dockerfile
+    container_name: instagram-admin-service
+    restart: unless-stopped
+    expose:
+      - "8005"
+    environment:
+      POSTGRES_HOST: postgres
+      POSTGRES_PORT: 5432
+      POSTGRES_USER: ${POSTGRES_USER:-postgres}
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:-postgres}
+      POSTGRES_DB: ${POSTGRES_DB:-instagram_db}
+      POSTGRES_SSLMODE: disable
+      JWT_ACCESS_SECRET: ${JWT_ACCESS_SECRET:-super_secret_jwt_access_key}
+      JWT_REFRESH_SECRET: ${JWT_REFRESH_SECRET:-super_secret_jwt_refresh_key}
+      ADMIN_HTTP_PORT: 8005
+      AI_SERVICE_URL: http://ai_service:5000
+      UPLOAD_DIR: /app/uploads
+      REDIS_HOST: redis
+      REDIS_PORT: 6379
+      REDIS_PASSWORD: ${REDIS_PASSWORD:-redispassword}
+    volumes:
+      - ./backend/uploads:/app/uploads
+    depends_on:
+      postgres:
+        condition: service_healthy
+      redis:
+        condition: service_healthy
+      ai_service:
+        condition: service_started
+    networks:
+      - instagram-network
+
+  # ─── 8. API GATEWAY (:8000) ───────────────────────────────────────────────
+  gateway:
+    build:
+      context: ./backend
+      dockerfile: services/gateway/Dockerfile
+    container_name: instagram-api-gateway
+    restart: unless-stopped
+    ports:
+      - "8000:8000"
+    environment:
+      GATEWAY_PORT: 8000
+      IDENTITY_SERVICE_URL: http://identity_service:8001
+      POST_SERVICE_URL: http://post_service:8002
+      CHAT_SERVICE_URL: http://chat_service:8003
+      ADMIN_SERVICE_URL: http://admin_service:8005
+      AI_SERVICE_URL: http://ai_service:5000
+      JWT_ACCESS_SECRET: ${JWT_ACCESS_SECRET:-super_secret_jwt_access_key}
+      JWT_REFRESH_SECRET: ${JWT_REFRESH_SECRET:-super_secret_jwt_refresh_key}
+      UPLOAD_DIR: /app/uploads
+      REDIS_HOST: redis
+      REDIS_PORT: 6379
+      REDIS_PASSWORD: ${REDIS_PASSWORD:-redispassword}
+    volumes:
+      - ./backend/uploads:/app/uploads
+    depends_on:
+      - redis
+      - identity_service
+      - post_service
+      - chat_service
+      - admin_service
+      - ai_service
+    networks:
+      - instagram-network
+
+  # ─── 9. ADMIN DASHBOARD UI (:3000) ────────────────────────────────────────
+  admin_dashboard:
+    build:
+      context: ./frontend/admin_dashboard
+      dockerfile: Dockerfile
+    container_name: instagram-admin-dashboard
+    restart: unless-stopped
+    ports:
+      - "3000:3000"
+    depends_on:
+      - gateway
+    networks:
+      - instagram-network

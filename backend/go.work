@@ -1,0 +1,10 @@
+go 1.25
+
+use (
+	./core
+	./services/gateway
+	./services/identity
+	./services/post
+	./services/chat
+	./services/admin
+)

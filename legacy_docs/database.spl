@@ -1,0 +1,405 @@
+## Table `profiles`
+
+### Columns
+
+| Name | Type | Constraints |
+|------|------|-------------|
+| `id` | `uuid` | Primary |
+| `full_name` | `text` |  Nullable |
+| `email` | `text` |  Unique |
+| `username` | `text` |  Nullable |
+| `avatar_url` | `text` |  Nullable |
+| `push_token` | `text` |  Nullable |
+
+## Table `posts`
+
+### Columns
+
+| Name | Type | Constraints |
+|------|------|-------------|
+| `id` | `uuid` | Primary |
+| `user_id` | `uuid` |  |
+| `caption` | `text` |  Nullable |
+| `created_at` | `timestamptz` |  |
+| `updated_at` | `timestamptz` |  Nullable |
+| `media` | `text` |  Nullable |
+| `is_blocked` | `bool` |  Nullable |
+| `moderation_score` | `int4` |  Nullable |
+| `moderation_labels` | `_text` |  Nullable |
+| `moderation_status` | `text` |  Nullable |
+| `moderation_reason` | `text` |  Nullable |
+| `moderated_at` | `timestamptz` |  Nullable |
+
+## Table `videos`
+
+### Columns
+
+| Name | Type | Constraints |
+|------|------|-------------|
+| `id` | `uuid` | Primary |
+| `owner_id` | `uuid` |  |
+| `url` | `text` |  |
+| `first_frame_url` | `text` |  |
+| `blur_hash` | `text` |  |
+
+## Table `images`
+
+### Columns
+
+| Name | Type | Constraints |
+|------|------|-------------|
+| `id` | `uuid` | Primary |
+| `owner_id` | `uuid` |  |
+| `url` | `text` |  |
+| `blur_hash` | `text` |  Nullable |
+
+## Table `comments`
+
+### Columns
+
+| Name | Type | Constraints |
+|------|------|-------------|
+| `id` | `uuid` | Primary |
+| `post_id` | `uuid` |  |
+| `user_id` | `uuid` |  |
+| `content` | `text` |  |
+| `created_at` | `timestamptz` |  |
+| `replied_to_comment_id` | `uuid` |  Nullable |
+| `is_blocked` | `bool` |  Nullable |
+| `toxicity_score` | `int4` |  Nullable |
+| `moderation_labels` | `_text` |  Nullable |
+| `moderation_status` | `text` |  Nullable |
+| `moderation_reason` | `text` |  Nullable |
+| `moderated_at` | `timestamptz` |  Nullable |
+
+## Table `likes`
+
+### Columns
+
+| Name | Type | Constraints |
+|------|------|-------------|
+| `id` | `uuid` | Primary |
+| `post_id` | `uuid` |  Nullable |
+| `user_id` | `uuid` |  |
+| `comment_id` | `uuid` |  Nullable |
+
+## Table `subscriptions`
+
+### Columns
+
+| Name | Type | Constraints |
+|------|------|-------------|
+| `id` | `uuid` | Primary |
+| `subscriber_id` | `uuid` |  |
+| `subscribed_to_id` | `uuid` |  |
+
+## Table `conversations`
+
+### Columns
+
+| Name | Type | Constraints |
+|------|------|-------------|
+| `id` | `uuid` | Primary |
+| `type` | `conversation_type` |  |
+| `name` | `text` |  |
+| `created_at` | `timestamptz` |  |
+| `updated_at` | `timestamptz` |  |
+| `leader_id` | `uuid` |  Nullable |
+| `avatar_url` | `text` |  Nullable |
+
+## Table `participants`
+
+### Columns
+
+| Name | Type | Constraints |
+|------|------|-------------|
+| `id` | `uuid` | Primary |
+| `user_id` | `uuid` |  |
+| `conversation_id` | `uuid` |  |
+| `nickname` | `text` |  Nullable |
+| `last_read_message_id` | `uuid` |  Nullable |
+
+## Table `messages`
+
+### Columns
+
+| Name | Type | Constraints |
+|------|------|-------------|
+| `id` | `uuid` | Primary |
+| `conversation_id` | `uuid` |  |
+| `from_id` | `uuid` |  |
+| `type` | `message_type` |  |
+| `message` | `text` |  |
+| `reply_message_id` | `uuid` |  Nullable |
+| `created_at` | `timestamptz` |  |
+| `updated_at` | `timestamptz` |  |
+| `is_read` | `int4` |  |
+| `is_deleted` | `int4` |  |
+| `is_edited` | `int4` |  |
+| `reply_message_username` | `text` |  Nullable |
+| `reply_message_attachment_url` | `text` |  Nullable |
+| `shared_post_id` | `uuid` |  Nullable |
+| `from_username` | `text` |  Nullable |
+| `reply_message_message` | `text` |  Nullable |
+
+## Table `attachments`
+
+### Columns
+
+| Name | Type | Constraints |
+|------|------|-------------|
+| `id` | `uuid` | Primary |
+| `message_id` | `uuid` |  |
+| `title` | `text` |  Nullable |
+| `text` | `text` |  Nullable |
+| `title_link` | `text` |  Nullable |
+| `image_url` | `text` |  Nullable |
+| `thumb_url` | `text` |  Nullable |
+| `author_name` | `text` |  Nullable |
+| `author_link` | `text` |  Nullable |
+| `asset_url` | `text` |  Nullable |
+| `og_scrape_url` | `text` |  Nullable |
+| `type` | `attachment_type` |  |
+
+## Table `stories`
+
+### Columns
+
+| Name | Type | Constraints |
+|------|------|-------------|
+| `id` | `uuid` | Primary |
+| `user_id` | `uuid` |  |
+| `content_type` | `story_content_type` |  |
+| `content_url` | `text` |  |
+| `duration` | `int4` |  Nullable |
+| `created_at` | `timestamptz` |  |
+| `expires_at` | `timestamptz` |  |
+| `is_blocked` | `bool` |  Nullable |
+| `moderation_score` | `int4` |  Nullable |
+| `moderation_labels` | `_text` |  Nullable |
+| `moderation_status` | `text` |  Nullable |
+| `moderation_reason` | `text` |  Nullable |
+| `moderated_at` | `timestamptz` |  Nullable |
+
+## Table `reports`
+
+### Columns
+
+| Name | Type | Constraints |
+|------|------|-------------|
+| `id` | `uuid` | Primary |
+| `reporter_id` | `uuid` |  Nullable |
+| `target_type` | `text` |  |
+| `target_id` | `uuid` |  |
+| `reason` | `text` |  |
+| `description` | `text` |  Nullable |
+| `status` | `text` |  |
+| `created_at` | `timestamptz` |  |
+| `resolved_at` | `timestamptz` |  Nullable |
+
+## Table `media_moderation_results`
+
+### Columns
+
+| Name | Type | Constraints |
+|------|------|-------------|
+| `id` | `uuid` | Primary |
+| `post_id` | `uuid` |  Nullable |
+| `story_id` | `uuid` |  Nullable |
+| `media_url` | `text` |  |
+| `media_type` | `text` |  |
+| `moderation_status` | `text` |  |
+| `moderation_score` | `int4` |  |
+| `moderation_labels` | `_text` |  Nullable |
+| `moderation_reason` | `text` |  Nullable |
+| `raw_result` | `jsonb` |  Nullable |
+| `moderated_at` | `timestamptz` |  Nullable |
+| `created_at` | `timestamptz` |  |
+
+## Table `story_views`
+
+### Columns
+
+| Name | Type | Constraints |
+|------|------|-------------|
+| `id` | `uuid` | Primary |
+| `story_id` | `uuid` |  |
+| `viewer_id` | `uuid` |  |
+| `viewed_at` | `timestamptz` |  |
+
+## Table `message_reactions`
+
+### Columns
+
+| Name | Type | Constraints |
+|------|------|-------------|
+| `id` | `uuid` | Primary |
+| `message_id` | `uuid` |  |
+| `user_id` | `uuid` |  |
+| `emoji` | `text` |  |
+| `created_at` | `timestamptz` |  |
+
+## Custom Types / Enums
+
+### `media_type`
+
+`photo` | `video`
+
+### `conversation_type`
+
+`one-on-one` | `group`
+
+### `message_type`
+
+`text` | `image` | `video` | `voice`
+
+### `attachment_type`
+
+`image` | `file` | `video` | `giphy` | `audio` | `url_preview`
+
+### `story_content_type`
+
+`image` | `video`
+
+## RLS Policies
+
+### `profiles`
+
+| Policy | Command | Roles | Action | USING | WITH CHECK |
+|--------|---------|-------|--------|-------|------------|
+| `Profiles are viewable by everyone.` | SELECT | public | PERMISSIVE | `true` | — |
+| `Allow to create profiles for everyone.` | INSERT | public | PERMISSIVE | — | `true` |
+| `Only owner can update the profile.` | UPDATE | public | PERMISSIVE | — | `(auth.uid() = id)` |
+| `Only owner can delete the profile.` | DELETE | public | PERMISSIVE | `(auth.uid() = id)` | — |
+
+### `posts`
+
+| Policy | Command | Roles | Action | USING | WITH CHECK |
+|--------|---------|-------|--------|-------|------------|
+| `Allow to see posts for everybody.` | SELECT | public | PERMISSIVE | `true` | — |
+| `Allow upload post only to authenticated user.` | INSERT | authenticated | PERMISSIVE | — | `true` |
+| `Allow update post only to owner.` | UPDATE | authenticated | PERMISSIVE | — | `(auth.uid() = user_id)` |
+| `Allow delete post only to owner.` | DELETE | authenticated | PERMISSIVE | `(auth.uid() = user_id)` | — |
+
+### `videos`
+
+| Policy | Command | Roles | Action | USING | WITH CHECK |
+|--------|---------|-------|--------|-------|------------|
+| `Allow to see videos for everybody` | SELECT | public | PERMISSIVE | `true` | — |
+| `Allow upload video only to authenticated user.` | INSERT | authenticated | PERMISSIVE | — | `true` |
+| `Only owner can update video.` | UPDATE | authenticated | PERMISSIVE | — | `(auth.uid() = owner_id)` |
+| `Only owner can delete video.` | DELETE | authenticated | PERMISSIVE | `(auth.uid() = owner_id)` | — |
+
+### `images`
+
+| Policy | Command | Roles | Action | USING | WITH CHECK |
+|--------|---------|-------|--------|-------|------------|
+| `Allow to see images for everybody.` | SELECT | public | PERMISSIVE | `true` | — |
+| `Allow upload image only to authenticated user.` | INSERT | authenticated | PERMISSIVE | — | `true` |
+| `Allow update image only to owner.` | UPDATE | authenticated | PERMISSIVE | — | `(auth.uid() = owner_id)` |
+| `Allow delete image only to owner.` | DELETE | authenticated | PERMISSIVE | `(auth.uid() = owner_id)` | — |
+
+### `comments`
+
+| Policy | Command | Roles | Action | USING | WITH CHECK |
+|--------|---------|-------|--------|-------|------------|
+| `Everyone can see posts comments.` | SELECT | public | PERMISSIVE | `true` | — |
+| `Only owners can update comment.` | UPDATE | public | PERMISSIVE | — | `(auth.uid() = user_id)` |
+| `Only authenticated can upload comments.` | INSERT | authenticated | PERMISSIVE | — | `true` |
+| `Only owners can delete comment.` | DELETE | authenticated | PERMISSIVE | `(auth.uid() = user_id)` | — |
+| `dashboard can read comments` | SELECT | anon, authenticated | PERMISSIVE | `true` | — |
+| `dashboard can update comment moderation` | UPDATE | anon, authenticated | PERMISSIVE | `true` | `true` |
+| `Allow select for everyone` | SELECT | anon, authenticated | PERMISSIVE | `true` | — |
+| `Allow insert for authenticated users` | INSERT | authenticated | PERMISSIVE | — | `(auth.uid() = user_id)` |
+| `Allow update for owners` | UPDATE | authenticated | PERMISSIVE | `(auth.uid() = user_id)` | `(auth.uid() = user_id)` |
+| `Allow delete for owners` | DELETE | authenticated | PERMISSIVE | `(auth.uid() = user_id)` | — |
+
+### `conversations`
+
+| Policy | Command | Roles | Action | USING | WITH CHECK |
+|--------|---------|-------|--------|-------|------------|
+| `Allow insert for authenticated users` | INSERT | authenticated | PERMISSIVE | — | `true` |
+| `Everybody can see conversations they participate in.` | SELECT | public | PERMISSIVE | `true` | — |
+| `Only authenticated users can create conversations with other us` | INSERT | authenticated | PERMISSIVE | — | `true` |
+| `Only authentiaceted users can delete conversations they partici` | DELETE | authenticated | PERMISSIVE | `true` | — |
+| `Allow select for authenticated participants` | SELECT | authenticated | PERMISSIVE | `is_conversation_participant(id)` | — |
+
+### `likes`
+
+| Policy | Command | Roles | Action | USING | WITH CHECK |
+|--------|---------|-------|--------|-------|------------|
+| `Everyone can see posts likes` | SELECT | public | PERMISSIVE | `true` | — |
+| `Only authenticated can upload likes` | INSERT | authenticated | PERMISSIVE | — | `true` |
+| `Only owner can update like` | UPDATE | authenticated | PERMISSIVE | — | `(auth.uid() = user_id)` |
+| `Only onwner can delete like` | DELETE | authenticated | PERMISSIVE | `(auth.uid() = user_id)` | — |
+
+### `subscriptions`
+
+| Policy | Command | Roles | Action | USING | WITH CHECK |
+|--------|---------|-------|--------|-------|------------|
+| `Every user can see other users subscribers count.` | SELECT | public | PERMISSIVE | `true` | — |
+| `Only authenticated users can subscribe to other users.` | INSERT | authenticated | PERMISSIVE | — | `true` |
+| `Only authentiaceted users can unsubscribe from other users.` | DELETE | authenticated | PERMISSIVE | `((auth.uid() = subscribed_to_id) OR (auth.uid() = subscriber_id))` | — |
+
+### `messages`
+
+| Policy | Command | Roles | Action | USING | WITH CHECK |
+|--------|---------|-------|--------|-------|------------|
+| `Everybody can see messages in the conversation.` | SELECT | public | PERMISSIVE | `true` | — |
+| `Only owner can update the message.` | UPDATE | authenticated | PERMISSIVE | `(auth.uid() = from_id)` | — |
+| `Only authenticated users can create message in the conversation` | INSERT | authenticated | PERMISSIVE | — | `true` |
+| `Only authenticated users can delete their own messages in the c` | DELETE | authenticated | PERMISSIVE | `(auth.uid() = from_id)` | — |
+| `Allow select for authenticated participants` | SELECT | authenticated | PERMISSIVE | `is_conversation_participant(conversation_id)` | — |
+| `Allow insert for authenticated participants` | INSERT | authenticated | PERMISSIVE | — | `((from_id = auth.uid()) AND is_conversation_participant(conversation_id))` |
+
+### `attachments`
+
+| Policy | Command | Roles | Action | USING | WITH CHECK |
+|--------|---------|-------|--------|-------|------------|
+| `Everybody can see their messages' attachments.` | SELECT | public | PERMISSIVE | `true` | — |
+| `Everybody can update their messages' attachments.` | UPDATE | public | PERMISSIVE | `true` | `true` |
+| `Only authenticated users can add attachments.` | INSERT | authenticated | PERMISSIVE | — | `true` |
+| `Only owners can remove attachments.` | DELETE | authenticated | PERMISSIVE | `true` | — |
+
+### `participants`
+
+| Policy | Command | Roles | Action | USING | WITH CHECK |
+|--------|---------|-------|--------|-------|------------|
+| `Everybody can see their participation with conversations.` | SELECT | public | PERMISSIVE | `true` | — |
+| `Only authenticated users can participate in conversations.` | INSERT | authenticated | PERMISSIVE | — | `true` |
+| `Only authentiaceted users can remove participation in conversat` | DELETE | authenticated | PERMISSIVE | `(auth.uid() = user_id)` | — |
+| `Allow select for authenticated participants` | SELECT | authenticated | PERMISSIVE | `is_conversation_participant(conversation_id)` | — |
+| `Allow insert for authenticated users` | INSERT | authenticated | PERMISSIVE | — | `true` |
+| `Allow delete for participant or leader` | DELETE | authenticated | PERMISSIVE | `((user_id = auth.uid()) OR (EXISTS ( SELECT 1    FROM conversations   WHERE ((conversations.id = participants.conversation_id) AND (conversations.leader_id = auth.uid())))))` | — |
+
+### `stories`
+
+| Policy | Command | Roles | Action | USING | WITH CHECK |
+|--------|---------|-------|--------|-------|------------|
+| `Everybody can see each others stories.` | SELECT | public | PERMISSIVE | `true` | — |
+| `Only authenticated users can add stories.` | INSERT | authenticated | PERMISSIVE | — | `true` |
+| `Only owners can remove stories.` | DELETE | authenticated | PERMISSIVE | `(auth.uid() = user_id)` | — |
+| `Only owners can update stories.` | UPDATE | authenticated | PERMISSIVE | `(auth.uid() = user_id)` | — |
+| `Allow select for everyone` | SELECT | anon, authenticated | PERMISSIVE | `true` | — |
+| `Allow insert for authenticated users` | INSERT | authenticated | PERMISSIVE | — | `(auth.uid() = user_id)` |
+| `Allow update for owners` | UPDATE | authenticated | PERMISSIVE | `(auth.uid() = user_id)` | `(auth.uid() = user_id)` |
+| `Allow delete for owners` | DELETE | authenticated | PERMISSIVE | `(auth.uid() = user_id)` | — |
+
+### `story_views`
+
+| Policy | Command | Roles | Action | USING | WITH CHECK |
+|--------|---------|-------|--------|-------|------------|
+| `Users can record their own views` | INSERT | authenticated | PERMISSIVE | — | `(viewer_id = auth.uid())` |
+| `Users can update their own views` | UPDATE | authenticated | PERMISSIVE | `(viewer_id = auth.uid())` | `(viewer_id = auth.uid())` |
+| `Viewers can read their own views` | SELECT | authenticated | PERMISSIVE | `(viewer_id = auth.uid())` | — |
+| `Story authors can read views on their stories` | SELECT | authenticated | PERMISSIVE | `(EXISTS ( SELECT 1    FROM stories s   WHERE ((s.id = story_views.story_id) AND (s.user_id = auth.uid()))))` | — |
+
+### `message_reactions`
+
+| Policy | Command | Roles | Action | USING | WITH CHECK |
+|--------|---------|-------|--------|-------|------------|
+| `Allow select reactions for conversation participants` | SELECT | authenticated | PERMISSIVE | `(EXISTS ( SELECT 1    FROM messages m   WHERE ((m.id = message_reactions.message_id) AND is_conversation_participant(m.conversation_id))))` | — |
+| `Allow insert reactions for conversation participants` | INSERT | authenticated | PERMISSIVE | — | `((user_id = auth.uid()) AND (EXISTS ( SELECT 1    FROM messages m   WHERE ((m.id = message_reactions.message_id) AND is_conversation_participant(m.conversation_id)))))` |
+| `Allow update reactions for owners` | UPDATE | authenticated | PERMISSIVE | `(user_id = auth.uid())` | `(user_id = auth.uid())` |
+| `Allow delete reactions for owners` | DELETE | authenticated | PERMISSIVE | `(user_id = auth.uid())` | — |
+

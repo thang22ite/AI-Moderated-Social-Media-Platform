@@ -1,0 +1,23 @@
+name: firebase_notifications_client
+description: A Very Good Project created by Very Good CLI.
+version: 0.1.0+1
+publish_to: none
+
+environment:
+  sdk: ^3.11.0
+  flutter: ^3.41.0
+
+dependencies:
+  firebase_messaging: ^16.3.0
+  flutter:
+    sdk: flutter
+  notifications_client:
+    path: ../notifications_client
+  shared:
+    path: ../../shared
+
+dev_dependencies:
+  flutter_test:
+    sdk: flutter
+  mocktail: ^1.0.5
+  very_good_analysis: ^10.2.0

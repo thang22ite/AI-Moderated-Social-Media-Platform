@@ -1,0 +1,110 @@
+﻿TRƯỜNG ĐẠI HỌC CÔNG NGHỆ THÔNG TIN VÀ TRUYỀN THÔNG VIỆT- HÀN
+KHOA KHOA HỌC MÁY TÍNH
+CỘNG HOÀ XÃ HỘI CHỦ NGHĨA VIỆT NAM
+         Độc lập - Tự do - Hạnh phúc
+ĐỀ CƯƠNG CHI TIẾT ĐỒ ÁN TỐT NGHIỆP
+Tên đề tài : Xây dựng hệ thống mạng xã hội đa nền tảng tích hợp AISinh viên thực hiện: Phan Hữu Thắng
+TT
+Họ và tên sinh viên
+MSV
+Lớp
+Ngành
+1
+Phan Hữu Thắng
+22IT.EB072
+22ITe
+Công nghệ phần mềm
+Người hướng dẫn: Ths. Võ Ngọc Đạt
+Lý do chọn đề tài
+Bùng nổ của mạng xã hội hình ảnh/video ngắn: Hiện nay, nhu cầu kết nối, sáng tạo và chia sẻ khoảnh khắc qua hình ảnh, video ngắn (Reels, Stories) và tin nhắn thời gian thực là nhu cầu thiết yếu hàng ngày của hàng tỷ người dùng trên toàn cầu (điển hình như Instagram, TikTok).
+Vấn nạn nội dung độc hại trên không gian mạng: Đi kèm với tốc độ lan truyền nhanh là các hệ quả tiêu cực như: ngôn từ thù ghét (hate speech), xúc phạm cá nhân (insult), đe dọa (threat), bình luận tục tĩu (obscene) và hình ảnh/video nhạy cảm, bạo lực (NSFW). Các nền tảng truyền thống thường dựa vào báo cáo thủ công của người dùng hoặc đội ngũ kiểm duyệt viên, dẫn đến độ trễ lớn và quá tải nhân sự.
+Xu hướng đa nền tảng và tối ưu hóa tài nguyên: Việc phát triển ứng dụng độc lập cho Android, iOS và Web thường tốn kém chi phí và nhân lực. Do đó, việc ứng dụng Flutter Multiplatform cùng kiến trúc Clean Architecture giúp đồng nhất trải nghiệm người dùng và tiết kiệm thời gian phát triển.
+Ứng dụng Trí tuệ nhân tạo (AI) trong kiểm duyệt tự động: Việc kết hợp Xử lý ngôn ngữ tự nhiên (NLP) cho văn bản và Thị giác máy tính (Computer Vision) cho hình ảnh/video để tự động phát hiện, chấm điểm độc hại và ngăn chặn vi phạm ngay từ cấp hệ thống là giải pháp cấp thiết, mang tính thời sự cao.
+Mục tiêu và nhiệm vụ đề tài
+Mục tiêu chung
+Xây dựng một hệ sinh thái mạng xã hội chia sẻ đa phương tiện hoàn chỉnh trên cả hai nền tảng Di động (Android/iOS) và Web, được trang bị cơ chế tự động kiểm duyệt nội dung độc hại bằng AI trước/sau khi xuất bản, đồng thời cung cấp cổng quản trị trực quan cho người kiểm duyệt. 
+Mục tiêu cụ thể
+Phát triển ứng dụng người dùng (Client): Xây dựng ứng dụng di động và phiên bản web với đầy đủ tính năng: Bảng tin (Feed), Tin 24h (Stories), Video ngắn (Reels), Nhắn tin tức thời (Chat 1-1, Chat nhóm, Reaction, Reply), Tìm kiếm & Khám phá (Explore), Trang cá nhân và Báo cáo vi phạm.
+Xây dựng mô hình AI kiểm duyệt văn bản & đa phương tiện:
+Huấn luyện mô hình NLP phân loại đa nhãn (Multi-label classification) nhằm nhận diện 6 cấp độ/loại độc hại trong bình luận: toxic, severe_toxic, obscene, threat, insult, identity_hate.
+Triển khai bộ lọc hình ảnh/video (NudeNet, NSFW Heuristic & Video Frame Sampling) để ngăn chặn nội dung phản cảm, nhạy cảm.
+Phát triển trang quản trị nội dung (Admin Dashboard): Xây dựng hệ thống bảng điều khiển admin_dashboard (React + TypeScript + Vite + MUI) giúp người quản trị theo dõi số liệu thời gian thực, duyệt báo cáo người dùng, quản lý tài khoản/bài viết/bình luận và đánh giá hiệu năng mô hình AI.
+Thiết kế Backend & Database tối ưu: Sử dụng Supabase (PostgreSQL) hỗ trợ Row Level Security (RLS), cơ chế Realtime WebSocket cho tin nhắn và thông báo đẩy (Firebase Cloud Messaging).
+Nhiệm vụ
+Khảo sát các tính năng chuẩn của Instagram và nghiên cứu kiến trúc Clean Architecture / BLoC trong Flutter.
+Thu thập, tiền xử lý bộ dữ liệu ngôn từ độc hại và huấn luyện mô hình Machine Learning (TF-IDF + One-vs-Rest Multinomial Naive Bayes).
+Thiết kế cơ sở dữ liệu quan hệ, thiết lập chỉ mục (Indexes) và chính sách bảo mật dữ liệu RLS 
+Xây dựng Microservice API và các background worker tự động đồng bộ và xử lý nội dung chờ duyệt.
+Tích hợp, đóng gói và kiểm thử tải, kiểm thử chức năng trên toàn hệ thống.
+Đối tượng và phạm vi đề tài
+Đối tượng nghiên cứu
+Kỹ thuật lập trình ứng dụng đa nền tảng với Flutter và quản lý trạng thái nâng cao với BLoC/HydratedBloc.
+Các thuật toán Xử lý ngôn ngữ tự nhiên (NLP) phân loại văn bản đa nhãn và mô hình Thị giác máy tính nhận diện nội dung nhạy cảm.
+Cơ chế bảo mật cơ sở dữ liệu phân quyền mức hàng (Row Level Security) và cơ chế thời gian thực (Realtime WebSocket).
+Phạm vi đề tài
+Công nghệ sử dụng:
+Mobile & Web Client: Flutter 3.x, Dart, BLoC Pattern, GoRouter, Firebase Cloud Messaging.
+Backend: Supabase (PostgreSQL 15+, Supabase Storage, Realtime Engine, RLS).
+AI / NLP: Python, Scikit-learn, TF-IDF, Naive Bayes, NudeNet, Flask API.
+Admin Dashboard: React 19, TypeScript, Vite, Material UI (MUI), Recharts.
+Giới hạn phạm vi chức năng: Tập trung vào các nghiệp vụ cốt lõi của mạng xã hội (tương tác, đăng tải, nhắn tin, câu chuyện) kết hợp quy trình kiểm duyệt nội dung độc hại; không đi sâu vào các nghiệp vụ thương mại điện tử (Shopping), quảng cáo hay thanh toán trực tuyến.
+Phương pháp thực hiện
+Phương pháp nghiên cứu lý thuyết:
+Nghiên cứu tài liệu chuyên sâu về kiến trúc phần mềm hướng module (Feature-first & Layered Architecture trong Flutter).
+Nghiên cứu các phương pháp biểu diễn văn bản (Bag-of-Words, TF-IDF n-grams) và các thuật toán học máy phân loại đa nhãn (One-vs-Rest, Naive Bayes, SVM, Logistic Regression).
+Phương pháp xử lý dữ liệu và xây dựng mô hình AI:
+Thu thập tập dữ liệu lớn với hơn 159.000 mẫu bình luận có gán nhãn đa phân lớp.
+Xây dựng pipeline tiền xử lý: chuẩn hóa văn bản Tiếng Việt, loại bỏ ký tự đặc biệt/emoji gây nhiễu, chuyển chữ thường, tách từ.
+Huấn luyện mô hình và đánh giá qua các chỉ số: Subset Accuracy, Hamming Loss, Jaccard Score, F1-Score, Precision, Recall.
+Triển khai bộ phân tích media: trích xuất các khung hình đại diện (key frames) từ video để quét qua mô hình nhận diện đối tượng nhạy cảm.
+Phương pháp phát triển phần mềm (Mô hình Agile / Scrum):
+Chia nhỏ quá trình phát triển thành các Sprint 2 tuần: phân tích thiết kế CSDL -> dựng ứng dụng Flutter Mobile -> phát triển Flutter Web -> huấn luyện AI & viết API kiểm duyệt -> xây dựng Dashboard quản trị -> tích hợp toàn diện.
+Phương pháp kiểm thử và đánh giá:
+Kiểm thử đơn vị (Unit Test) cho các Repository và Bloc logic.
+Kiểm thử tích hợp (Integration Test) luồng đăng bài, chat thời gian thực, kích hoạt kiểm duyệt tự động từ AI Worker.
+Kiểm thử thực nghiệm mô hình AI trên tập dữ liệu kiểm thử (Test set) gồm hơn 31.900 mẫu.
+Dự kiến kết quả
+Sản phẩm phần mềm hoàn chỉnh:
+Ứng dụng di động Flutter (Android/iOS): Giao diện mượt mà, hỗ trợ Feed, Stories có trình biên tập sticker/text, Reels video player, Chat realtime (phản hồi tin nhắn, thả emoji, gửi ảnh), Thông báo đẩy FCM.
+Ứng dụng Web Flutter: Giao diện thích ứng trên máy tính để bàn (Desktop Web UI), đồng bộ dữ liệu tức thời với app di động.
+Mô hình & Dịch vụ AI (AI Microservice): API Flask độc lập chấm điểm độc hại từ 0-100%, phân loại chuẩn xác 6 nhãn vi phạm với độ chính xác đạt trên 90%, tự động gắn nhãn và chuyển trạng thái (Approved / Manual Review / Blocked).
+Trang quản trị (Admin Dashboard): Bảng số liệu biểu đồ phân tích bài viết, bình luận, người dùng; công cụ xem xét báo cáo vi phạm và công cụ Playground kiểm thử trực tiếp mô hình AI.
+Hệ thống cơ sở dữ liệu Supabase: Thiết kế chuẩn hóa với hơn 14 bảng quan hệ, bảo mật nghiêm ngặt bằng Row Level Security (RLS) policies.
+Tài liệu bàn giao:
+Bản báo cáo đồ án tốt nghiệp chuẩn chỉnh (khoảng 80 - 120 trang) gồm đầy đủ sơ đồ kiến trúc (Use Case, ERD, Sequence, Activity, Architecture diagrams).
+Slide thuyết trình đồ án và video demo các kịch bản sử dụng thực tế.
+Ý nghĩa khoa học và thực tiễn
+a. Ý nghĩa khoa học
+Ứng dụng thành công kỹ thuật học máy phân loại đa nhãn (Multi-label classification) và xử lý ngôn ngữ tự nhiên vào bài toán thực tiễn của mạng xã hội Tiếng Việt/đa ngôn ngữ.
+Hiện thực hóa giải pháp kiểm duyệt kết hợp (Hybrid Moderation): kết hợp kiểm duyệt tự động thời gian thực (AI Worker) với quy trình rà soát của con người (Human-in-the-loop thông qua Admin Dashboard).
+Nghiên cứu và áp dụng mô hình kiến trúc phần mềm module hóa (Multi-package Clean Architecture) trong ứng dụng Flutter quy mô lớn.
+b. Ý nghĩa thực tiễn
+Góp phần xây dựng một môi trường mạng xã hội lành mạnh, văn minh, bảo vệ người dùng (đặc biệt là thanh thiếu niên) trước bạo lực mạng, ngôn từ thù ghét và văn hóa phẩm đồi trụy.
+Giảm tải tới 80% áp lực kiểm duyệt thủ công cho ban quản trị, tiết kiệm chi phí vận hành cho doanh nghiệp cung cấp dịch vụ mạng xã hội.
+Có thể mở rộng ứng dụng mô hình kiểm duyệt này cho các nền tảng diễn đàn, phần bình luận của trang thương mại điện tử, báo điện tử hoặc cổng thông tin doanh nghiệp.
+Dự kiến tiến độ thực hiện
+Tuần
+Nội dung thực hiện
+Tuần 1 -Tuần 2
+- Nhận đề tài, họp nhóm thống nhất mục tiêu và phạm vi. - Khảo sát yêu cầu, nghiên cứu tài liệu liên quan đến Flutter, BLoC, Supabase và các mô hình NLP kiểm duyệt văn bản.
+Tuần 3- Tuần 4
+- Thiết kế kiến trúc tổng thể hệ thống (System Architecture). - Thiết kế cơ sở dữ liệu (ERD) trên Supabase, viết kịch bản SQL Migration và RLS policies.
+Tuần 5- Tuần 7
+- Dựng khung ứng dụng Flutter Mobile, hoàn thiện module Auth, Feed, Profile, Stories.- Thu thập, tiền xử lý dữ liệu và huấn luyện mô hình Machine Learning; xây dựng module nhận diện media. 
+Tuần 8- Tuần 9 
+- Phát triển hệ thống Chat thời gian thực (1-1, nhóm, reactions) và Thông báo FCM.- Xây dựng API Flask, viết Worker tự động kiểm duyệt bình luận và hình ảnh/video. 
+Tuần 10 - Tuần 11
+- Xây dựng phiên bản Flutter Web - Xây dựng toàn bộ giao diện và chức năng của admin_dashboard (React + Vite + MUI). 
+Tuần 12 - Tuần 13
+- Tích hợp toàn diện các phân hệ: Mobile + Web + Backend + AI Worker + Admin Dashboard. - Tiến hành kiểm thử chức năng, đo lường các chỉ số mô hình AI, sửa lỗi và tối ưu hiệu năng.
+Tuần 14 -Tuần 15
+- Hoàn thiện toàn bộ báo cáo tốt nghiệp, kiểm tra trích dẫn và định dạng. - Chuẩn bị Slide thuyết trình, quay video demo kịch bản thực tế. - Báo cáo thử trước GVHD và nghiệm thu đề tài.
+Người hướng dẫn
+(ký và ghi rõ họ tên)
+Đà Nẵng, ngày 26 tháng 09 năm2026
+Sinh viên
+             (ký và ghi rõ họ tên)
+Thang
+Phan Hữu Thắng
+   Khoa/Bộ môn
+  (ký và ghi rõ họ tên)

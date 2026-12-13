@@ -1,0 +1,25 @@
+name: insta_blocks
+description: A Very Good Project created by Very Good CLI.
+version: 0.1.0+1
+publish_to: none
+
+environment:
+  sdk: ^3.11.0
+  flutter: ^3.41.0
+
+dependencies:
+  equatable: ^2.0.8
+  flutter:
+    sdk: flutter
+  json_annotation: ^4.12.0
+  meta: ^1.17.0
+  shared:
+    path: ../shared
+
+dev_dependencies:
+  build_runner: ^2.15.0
+  flutter_test:
+    sdk: flutter
+  json_serializable: ^6.14.0
+  mocktail: ^1.0.5
+  very_good_analysis: ^10.2.0

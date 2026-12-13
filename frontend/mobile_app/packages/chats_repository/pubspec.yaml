@@ -1,0 +1,24 @@
+name: chats_repository
+description: A Very Good Project created by Very Good CLI.
+version: 0.1.0+1
+publish_to: none
+
+environment:
+  sdk: ^3.11.0
+
+dependencies:
+  database_client:
+    path: ../database_client
+  flutter:
+    sdk: flutter
+  shared:
+    path: ../shared
+  user_repository:
+    path: ../user_repository
+  insta_blocks:
+    path: ../insta_blocks
+
+dev_dependencies:
+  mocktail: ^1.0.5
+  test: ^1.31.1
+  very_good_analysis: ^10.2.0

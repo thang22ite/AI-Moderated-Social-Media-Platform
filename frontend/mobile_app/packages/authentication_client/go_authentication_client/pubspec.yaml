@@ -1,0 +1,22 @@
+name: go_authentication_client
+description: Go Microservices implementation of AuthenticationClient.
+version: 0.1.0+1
+publish_to: none
+
+environment:
+  sdk: ^3.11.0
+  flutter: ^3.41.0
+
+dependencies:
+  api_repository:
+    path: ../../api_repository
+  authentication_client:
+    path: ../authentication_client
+  flutter:
+    sdk: flutter
+  token_storage:
+    path: ../token_storage
+
+dev_dependencies:
+  flutter_test:
+    sdk: flutter
