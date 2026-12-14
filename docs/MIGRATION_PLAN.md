@@ -324,7 +324,11 @@ Mức rủi ro xét hậu quả nếu triển khai sai, gồm mất dữ liệu,
 
 <a id="m21"></a>
 
-## M21 · Flutter Web và các màn hình
+## M21 · Web người dùng (Flutter Web hiện tại, dự kiến chuyển sang Angular)
+
+**Phạm vi xác nhận 14/12/2026.** Chỉ thay giao diện Web người dùng. M20 giữ Flutter Mobile, M22 giữ React Dashboard. Giữ thứ tự phụ thuộc và dịch vụ Go hiện có. Dùng Flutter Web làm mốc đối chiếu nghiệp vụ cho tới khi Angular qua E2E và duyệt chuyển đổi. Các đường dẫn Dart dưới đây mô tả bản hiện hành. Chưa tạo ứng dụng Angular hay thay API, schema hoặc cấu hình. Nếu đổi cổng local, kiểm tra origin được Gateway cho phép và cách tiếp tục phiên trước khi chuyển.
+
+Các module trước M21 tiếp tục kiểm thử bằng client đang chạy. Ghi lại hợp đồng API và ca kiểm thử để chạy lại trên Angular, kể cả phiên M4. Tránh làm giao diện mới hai lần trên Flutter Web và Angular.
 
 **P1 · Đợt 25/26.** Kiểm phiên Web, reload và album hỗn hợp. Phụ thuộc M5-08, M7-08, M10-08, M11-08, M12-08, M13-08, M25-08, M26-08.
 

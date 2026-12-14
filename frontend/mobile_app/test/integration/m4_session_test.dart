@@ -35,7 +35,21 @@ void main() {
     final creator = GoApiClient(baseUrl: url);
     await creator.register(email: email, username: name, password: password);
     final id = creator.currentUserId!;
-    await creator.logout();
+    // Force logout's own 401 retry while a second refresh tries to start.
+    final initialRefresh = creator.refreshToken!;
+    final rotations = <String>[];
+    creator
+      ..accessToken = 'expired-fixture-access'
+      ..onTokensUpdated = (_, refresh) => rotations.add(refresh);
+    final logout = creator.logout();
+    expect(await creator.refreshTokens(), isFalse);
+    await logout;
+    expect(rotations, hasLength(1));
+    expect(rotations.single != initialRefresh, isTrue);
+    for (final token in [initialRefresh, rotations.single]) {
+      final probe = GoApiClient(baseUrl: url)..refreshToken = token;
+      expect(await probe.refreshTokens(), isFalse);
+    }
     final users = open(GoApiClient(baseUrl: url));
     await users.logInWithPassword(email: email, password: password);
     final saved = jsonDecode(prefs.getString(key)!) as Map<String, dynamic>;

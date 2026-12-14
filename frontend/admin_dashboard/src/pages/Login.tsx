@@ -19,7 +19,7 @@ import {
   LockOutlined,
   EmailOutlined,
 } from '@mui/icons-material';
-import { authApi } from '../services/apiClient';
+import { authApi, saveAdminSession } from '../services/apiClient';
 
 export const Login: React.FC = () => {
   const navigate = useNavigate();
@@ -44,11 +44,7 @@ export const Login: React.FC = () => {
         throw new Error('Tài khoản không có quyền Quản trị viên (Admin).');
       }
 
-      localStorage.setItem('admin_token', data.access_token);
-      if (data.refresh_token) {
-        localStorage.setItem('admin_refresh_token', data.refresh_token);
-      }
-      localStorage.setItem('admin_user', JSON.stringify(data.user));
+      saveAdminSession(data);
       navigate('/');
     } catch (err: unknown) {
       setError(err instanceof Error ? err.message : 'Đã có lỗi xảy ra.');

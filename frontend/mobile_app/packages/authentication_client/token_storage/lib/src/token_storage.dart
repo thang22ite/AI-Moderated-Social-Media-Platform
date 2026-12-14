@@ -32,6 +32,33 @@ class InMemoryTokenStorage implements TokenStorage {
 /// Persistent token storage backed by persistent storage or SharedPreferences.
 /// {@endtemplate}
 class SharedPreferencesTokenStorage implements TokenStorage {
+  /// Handles the boolean result of SharedPreferences writes. Its in-memory
+  /// cache can change even when the platform rejects a write.
+  factory SharedPreferencesTokenStorage.checked({
+    required String? Function() read,
+    required Future<bool> Function(String) save,
+    required Future<bool> Function() clear,
+  }) {
+    Future<void> write(String? value) async {
+      final previous = read();
+      try {
+        final ok = await (value == null ? clear() : save(value));
+        if (!ok) throw StateError('Session storage write failed');
+      } catch (_) {
+        if (read() == value && previous != value) {
+          await (previous == null ? clear() : save(previous));
+        }
+        rethrow;
+      }
+    }
+
+    return SharedPreferencesTokenStorage(
+      read: () async => read(),
+      save: write,
+      clear: () => write(null),
+    );
+  }
+
   const SharedPreferencesTokenStorage({
     required Future<String?> Function() read,
     required Future<void> Function(String) save,

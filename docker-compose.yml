@@ -253,3 +253,17 @@ services:
       - gateway
     networks:
       - instagram-network
+
+  # ─── 10. WEB CLIENT UI (:3001) ────────────────────────────────────────────
+  web_app:
+    build:
+      context: ./frontend/web_app
+      dockerfile: Dockerfile
+    container_name: instagram-web-client
+    restart: unless-stopped
+    ports:
+      - "3001:3001"
+    depends_on:
+      - gateway
+    networks:
+      - instagram-network

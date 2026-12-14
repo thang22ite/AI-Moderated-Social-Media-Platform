@@ -1,6 +1,6 @@
 import React, { useState, useMemo, useEffect } from 'react';
 import { BrowserRouter, Routes, Route, Navigate } from 'react-router-dom';
-import { ThemeProvider, createTheme, CssBaseline, Box, CircularProgress } from '@mui/material';
+import { ThemeProvider, createTheme, CssBaseline, Box, CircularProgress, Alert, Button } from '@mui/material';
 import { Layout } from './components/Layout';
 import { Dashboard } from './pages/Dashboard';
 import { Users } from './pages/Users';
@@ -10,7 +10,7 @@ import { Stories } from './pages/Stories';
 import { Reports } from './pages/Reports';
 import { AIEvaluation } from './pages/AIEvaluation';
 import { Login } from './pages/Login';
-import { adminApi } from './services/apiClient';
+import { adminApi, clearAdminSession, getAdminSession } from './services/apiClient';
 
 // Protected Route Component — verifies token & admin role with backend
 const ProtectedLayout: React.FC<{
@@ -18,8 +18,9 @@ const ProtectedLayout: React.FC<{
   toggleDarkMode: () => void;
   children: React.ReactNode;
 }> = ({ darkMode, toggleDarkMode, children }) => {
-  const token = localStorage.getItem('admin_token');
-  const [authState, setAuthState] = useState<'checking' | 'authorized' | 'unauthorized'>(
+  const token = getAdminSession()?.access_token;
+  const [attempt, setAttempt] = useState(0);
+  const [authState, setAuthState] = useState<'checking' | 'authorized' | 'unauthorized' | 'retry'>(
     token ? 'checking' : 'unauthorized'
   );
 
@@ -33,19 +34,37 @@ const ProtectedLayout: React.FC<{
       .then(() => {
         if (active) setAuthState('authorized');
       })
-      .catch(() => {
-        localStorage.removeItem('admin_token');
-        localStorage.removeItem('admin_refresh_token');
-        localStorage.removeItem('admin_user');
-        if (active) setAuthState('unauthorized');
+      .catch((error: unknown) => {
+        if (!active) return;
+        const status = error instanceof Error && 'status' in error ? error.status : undefined;
+        if (status !== 401 && status !== 403 && getAdminSession()) {
+          setAuthState('retry');
+          return;
+        }
+        clearAdminSession();
+        setAuthState('unauthorized');
       });
     return () => {
       active = false;
     };
-  }, [token]);
+  }, [token, attempt]);
 
-  if (authState === 'unauthorized') {
+  if (!token || authState === 'unauthorized') {
     return <Navigate to="/login" replace />;
+  }
+  if (authState === 'retry') {
+    return (
+      <Box sx={{ display: 'flex', justifyContent: 'center', alignItems: 'center', minHeight: '100vh' }}>
+        <Alert severity="error" action={
+          <Button color="inherit" onClick={() => {
+            setAuthState('checking');
+            setAttempt(value => value + 1);
+          }}>Thử lại</Button>
+        }>
+          Chưa thể xác minh phiên quản trị.
+        </Alert>
+      </Box>
+    );
   }
   if (authState === 'checking') {
     return (

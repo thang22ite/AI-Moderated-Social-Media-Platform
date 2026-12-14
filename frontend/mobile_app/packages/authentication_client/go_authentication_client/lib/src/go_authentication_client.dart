@@ -13,11 +13,9 @@ class GoAuthenticationClient implements AuthenticationClient {
     required TokenStorage tokenStorage,
   })  : _apiClient = goApiClient,
         _tokenStorage = tokenStorage {
-    _apiClient.onTokensUpdated = (access, refresh) async {
-      try {
-        final payload = jsonEncode({'access': access, 'refresh': refresh});
-        await _tokenStorage.saveToken(payload);
-      } catch (_) {}
+    _apiClient.onTokensUpdated = (access, refresh) {
+      final payload = jsonEncode({'access': access, 'refresh': refresh});
+      return _writeStorage(() => _tokenStorage.saveToken(payload));
     };
     _controller = StreamController<AuthenticationUser>.broadcast(
       onListen: () {
@@ -27,9 +25,23 @@ class GoAuthenticationClient implements AuthenticationClient {
     unawaited(_restoreSession());
   }
 
+  // Keep logout and subsequent account changes behind any pending save.
+  // Only the queue recovers from errors. The caller observes the actual error.
+  Future<void> _storageTail = Future<void>.value();
+
+  Future<void> _writeStorage(Future<void> Function() write) {
+    final result = _storageTail.then((_) => write());
+    _storageTail = result.catchError((Object _) {});
+    return result;
+  }
+
+  bool _restoreCancelled = false;
+  bool _changingSession = false;
+
   Future<void> _restoreSession() async {
     try {
       final savedToken = await _tokenStorage.readToken();
+      if (_restoreCancelled) return;
       if (savedToken != null && savedToken.isNotEmpty) {
         String access = savedToken;
         String refresh = '';
@@ -43,6 +55,7 @@ class GoAuthenticationClient implements AuthenticationClient {
         // Profile lookup may rotate an expired token before the chat handshake.
         _apiClient.setTokens(access: access, refresh: refresh, connect: false);
         final res = await _apiClient.getProfile('me');
+        if (_restoreCancelled) return;
         final p = res['profile'] as Map<String, dynamic>? ?? res;
         final id = p['id'] as String? ?? '';
         if (id.isNotEmpty) {
@@ -60,9 +73,10 @@ class GoAuthenticationClient implements AuthenticationClient {
         }
       }
     } on ApiException catch (e) {
+      if (_restoreCancelled) return;
       if (e.code == 401 || e.code == 403 || (e.code != null && e.code! >= 30000 && e.code! < 40000)) {
         _apiClient.clearTokens();
-        await _tokenStorage.clearToken();
+        await _writeStorage(_tokenStorage.clearToken);
       }
     } catch (_) {
       // In case of network error, leave as anonymous without wiping valid tokens
@@ -83,6 +97,11 @@ class GoAuthenticationClient implements AuthenticationClient {
     String? email,
     String? phone,
   }) async {
+    if (_changingSession) {
+      throw LogInWithPasswordFailure(StateError('Session change in progress'));
+    }
+    _changingSession = true;
+    _restoreCancelled = true;
     try {
       final effectiveEmail = email ?? '';
       final res = await _apiClient.login(
@@ -91,11 +110,6 @@ class GoAuthenticationClient implements AuthenticationClient {
       );
 
       final userMap = res['user'] as Map<String, dynamic>? ?? {};
-      final accessToken = res['access_token'] as String? ?? '';
-      final refreshToken = res['refresh_token'] as String? ?? '';
-
-      final payload = jsonEncode({'access': accessToken, 'refresh': refreshToken});
-      await _tokenStorage.saveToken(payload);
 
       _currentUser = AuthenticationUser(
         id: userMap['id'] as String? ?? '',
@@ -108,6 +122,8 @@ class GoAuthenticationClient implements AuthenticationClient {
       _controller.add(_currentUser);
     } catch (error) {
       throw LogInWithPasswordFailure(error);
+    } finally {
+      _changingSession = false;
     }
   }
 
@@ -121,6 +137,11 @@ class GoAuthenticationClient implements AuthenticationClient {
     String? phone,
     String? pushToken,
   }) async {
+    if (_changingSession) {
+      throw SignUpWithPasswordFailure(StateError('Session change in progress'));
+    }
+    _changingSession = true;
+    _restoreCancelled = true;
     try {
       final effectiveEmail = email ?? '';
       final effectiveUsername = username.isNotEmpty ? username : effectiveEmail.split('@').first;
@@ -135,10 +156,6 @@ class GoAuthenticationClient implements AuthenticationClient {
       );
 
       final userMap = res['user'] as Map<String, dynamic>? ?? {};
-      final accessToken = res['access_token'] as String? ?? '';
-      final refreshToken = res['refresh_token'] as String? ?? '';
-      final payload = jsonEncode({'access': accessToken, 'refresh': refreshToken});
-      await _tokenStorage.saveToken(payload);
 
       _currentUser = AuthenticationUser(
         id: userMap['id'] as String? ?? '',
@@ -151,18 +168,27 @@ class GoAuthenticationClient implements AuthenticationClient {
       _controller.add(_currentUser);
     } catch (error) {
       throw SignUpWithPasswordFailure(error);
+    } finally {
+      _changingSession = false;
     }
   }
 
   @override
   Future<void> logOut() async {
+    if (_changingSession) {
+      throw LogOutFailure(StateError('Session change in progress'));
+    }
+    _changingSession = true;
+    _restoreCancelled = true;
     try {
       await _apiClient.logout();
-      await _tokenStorage.clearToken();
+      await _writeStorage(_tokenStorage.clearToken);
       _currentUser = AuthenticationUser.anonymous;
       _controller.add(_currentUser);
     } catch (error) {
       throw LogOutFailure(error);
+    } finally {
+      _changingSession = false;
     }
   }
 }

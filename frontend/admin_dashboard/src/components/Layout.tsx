@@ -1,6 +1,6 @@
-import React, { useMemo, useState } from 'react';
+import React, { useState } from 'react';
 import { useNavigate, useLocation } from 'react-router-dom';
-import { authApi, type AdminUser } from '../services/apiClient';
+import { authApi, getAdminSession } from '../services/apiClient';
 import {
   Box,
   Drawer,
@@ -48,14 +48,7 @@ export const Layout: React.FC<LayoutProps> = ({ children, darkMode, toggleDarkMo
   const [anchorEl, setAnchorEl] = useState<null | HTMLElement>(null);
   const [logoutState, setLogoutState] = useState<'idle' | 'pending' | 'failed'>('idle');
 
-  const adminUser = useMemo<Partial<AdminUser> | null>(() => {
-    try {
-      const raw = localStorage.getItem('admin_user');
-      return raw ? (JSON.parse(raw) as Partial<AdminUser>) : null;
-    } catch {
-      return null;
-    }
-  }, []);
+  const adminUser = getAdminSession()?.user;
 
   const displayName = adminUser?.full_name || adminUser?.username || 'Administrator';
   const displayEmail = adminUser?.email || '';
@@ -202,18 +195,12 @@ export const Layout: React.FC<LayoutProps> = ({ children, darkMode, toggleDarkMo
                 onClick={async () => {
                   if (logoutState === 'pending') return;
                   setLogoutState('pending');
-                  const refreshToken = localStorage.getItem('admin_refresh_token');
-                  if (refreshToken) {
-                    try {
-                      await authApi.logout(refreshToken);
-                    } catch {
-                      setLogoutState('failed');
-                      return;
-                    }
+                  try {
+                    await authApi.logout();
+                  } catch {
+                    setLogoutState('failed');
+                    return;
                   }
-                  localStorage.removeItem('admin_token');
-                  localStorage.removeItem('admin_refresh_token');
-                  localStorage.removeItem('admin_user');
                   setAnchorEl(null);
                   navigate('/login');
                 }}

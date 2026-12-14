@@ -131,31 +131,98 @@ export interface ReportItem {
 }
 
 let refreshPromise: Promise<string | null> | null = null;
+let logoutPending = false;
+
+const sessionKey = 'admin_session';
+const legacyKeys = ['admin_token', 'admin_refresh_token', 'admin_user'];
+type PendingRotation = { previous: string; session: LoginResult };
+let pendingRotation: PendingRotation | null = null;
+
+function discardPendingRotation() {
+  pendingRotation = null;
+  try { sessionStorage.removeItem(sessionKey); } catch { /* Storage may be disabled. */ }
+}
+
+function readStoredSession(): LoginResult | null {
+  const raw = localStorage.getItem(sessionKey);
+  try {
+    if (raw) {
+      const session = JSON.parse(raw) as LoginResult;
+      return session?.access_token && session.refresh_token ? session : null;
+    }
+    const access = localStorage.getItem('admin_token');
+    const refresh = localStorage.getItem('admin_refresh_token');
+    if (!access || !refresh) return null;
+    const user = JSON.parse(localStorage.getItem('admin_user') || 'null');
+    return { access_token: access, refresh_token: refresh, user };
+  } catch {
+    return null;
+  }
+}
+
+export function getAdminSession(): LoginResult | null {
+  const stored = readStoredSession();
+  if (!stored) return null;
+  if (!pendingRotation) {
+    try {
+      pendingRotation = JSON.parse(sessionStorage.getItem(sessionKey) || 'null');
+    } catch { /* In-memory retry still works without sessionStorage. */ }
+  }
+  // A different login or another tab may have replaced the previous session.
+  if (pendingRotation?.previous === stored.refresh_token &&
+      pendingRotation.session?.access_token && pendingRotation.session.refresh_token) {
+    return pendingRotation.session;
+  }
+  if (pendingRotation) discardPendingRotation();
+  return stored;
+}
+
+export function saveAdminSession(session: LoginResult): void {
+  if (!session.access_token || !session.refresh_token) throw new Error('Phiên không đầy đủ.');
+  localStorage.setItem(sessionKey, JSON.stringify(session));
+  discardPendingRotation();
+  for (const key of legacyKeys) localStorage.removeItem(key);
+}
+
+export function clearAdminSession(): void {
+  discardPendingRotation();
+  for (const key of legacyKeys) localStorage.removeItem(key);
+  localStorage.removeItem(sessionKey);
+}
 
 async function tryRefreshAdminToken(): Promise<string | null> {
   if (refreshPromise) return refreshPromise;
 
-  const refreshToken = localStorage.getItem('admin_refresh_token');
-  if (!refreshToken) return null;
+  const current = getAdminSession();
+  if (!current) return null;
+  const refreshToken = current.refresh_token;
 
   refreshPromise = (async () => {
     try {
       const res = await fetch(`${API_BASE_URL}/auth/refresh`, {
         method: 'POST',
+        signal: AbortSignal.timeout(15000),
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({ refresh_token: refreshToken }),
       });
-      if (res.status === 401) return null;
+      if (getAdminSession()?.refresh_token !== refreshToken) throw new Error('Phiên đã thay đổi.');
+      if (res.status === 401 || res.status === 403) return null;
       if (!res.ok) throw new Error('Không thể làm mới phiên.');
       const json = await res.json().catch(() => null);
       const data = json && 'data' in json ? json.data : json;
       const newAccess = data?.access_token as string | undefined;
       const newRefresh = data?.refresh_token as string | undefined;
-      if (!newAccess) throw new Error('Không thể làm mới phiên.');
-
-      localStorage.setItem('admin_token', newAccess);
-      if (newRefresh) {
-        localStorage.setItem('admin_refresh_token', newRefresh);
+      if (!newAccess || !newRefresh) throw new Error('Không thể làm mới phiên.');
+      if (getAdminSession()?.refresh_token !== refreshToken) throw new Error('Phiên đã thay đổi.');
+      const session = { ...current, access_token: newAccess, refresh_token: newRefresh };
+      try {
+        saveAdminSession(session);
+      } catch {
+        // Rotation invalidated the old refresh token. Retry with the new pair,
+        // even if the durable write failed. Scope the fallback to this tab.
+        pendingRotation = { previous: pendingRotation?.previous ?? refreshToken, session };
+        try { sessionStorage.setItem(sessionKey, JSON.stringify(pendingRotation)); } catch { /* RAM only */ }
+        throw new Error('Không thể lưu phiên mới. Vui lòng thử lại.');
       }
       return newAccess;
     } finally {
@@ -167,9 +234,7 @@ async function tryRefreshAdminToken(): Promise<string | null> {
 }
 
 function clearAdminSessionAndRedirect(): void {
-  localStorage.removeItem('admin_token');
-  localStorage.removeItem('admin_refresh_token');
-  localStorage.removeItem('admin_user');
+  clearAdminSession();
   if (typeof window !== 'undefined' && window.location.pathname !== '/login') {
     window.location.href = '/login';
   }
@@ -177,7 +242,7 @@ function clearAdminSessionAndRedirect(): void {
 
 // Helper for making HTTP requests with optional JWT token & silent refresh
 export async function apiRequest<T>(endpoint: string, options: RequestInit = {}, isRetry = false): Promise<T> {
-  const token = localStorage.getItem('admin_token') || '';
+  const token = getAdminSession()?.access_token || '';
 
   const headers: HeadersInit = {
     'Content-Type': 'application/json',
@@ -196,15 +261,18 @@ export async function apiRequest<T>(endpoint: string, options: RequestInit = {},
     endpoint !== '/auth/login' &&
     endpoint !== '/auth/refresh'
   ) {
-    let newToken: string | null = null;
-    try {
-      newToken = await tryRefreshAdminToken();
-    } catch (error) {
-      if (endpoint === '/auth/logout') throw error;
+    if (token !== getAdminSession()?.access_token) throw new Error('Phiên đã thay đổi.');
+    // Only logout may start a rotation once sign-out has begun.
+    if (endpoint !== '/auth/logout' && logoutPending) {
+      throw new Error('Đang đăng xuất.');
+    }
+    const newToken = await tryRefreshAdminToken();
+    if (endpoint !== '/auth/logout' && logoutPending) {
+      throw new Error('Đang đăng xuất.');
     }
     if (newToken) {
       if (endpoint === '/auth/logout') {
-        const refreshToken = localStorage.getItem('admin_refresh_token');
+        const refreshToken = getAdminSession()?.refresh_token;
         return apiRequest<T>(endpoint, {
           ...options,
           body: JSON.stringify({ refresh_token: refreshToken }),
@@ -216,9 +284,13 @@ export async function apiRequest<T>(endpoint: string, options: RequestInit = {},
   }
 
   const resJson = await response.json().catch(() => null);
+  if (endpoint === '/auth/logout' && token !== getAdminSession()?.access_token) {
+    throw new Error('Phiên đã thay đổi.');
+  }
 
   if (!response.ok) {
-    throw new Error(resJson?.message || resJson?.error || `Lỗi API HTTP ${response.status}`);
+    const message = resJson?.message || resJson?.error || `Lỗi API HTTP ${response.status}`;
+    throw Object.assign(new Error(message), { status: response.status });
   }
 
   // Go standard response: { code: 20000, message: "...", data: ... }
@@ -243,12 +315,22 @@ export const authApi = {
       method: 'POST',
       body: JSON.stringify({ email, password }),
     }),
-  logout: async (refreshToken: string) => {
-    const result = await apiRequest<{ logged_out: boolean }>('/auth/logout', {
-      method: 'POST',
-      body: JSON.stringify({ refresh_token: refreshToken }),
-    });
-    if (!result?.logged_out) throw new Error('Chưa xác nhận đăng xuất.');
+  logout: async () => {
+    if (logoutPending) throw new Error('Đang đăng xuất.');
+    logoutPending = true;
+    try {
+      if (refreshPromise) await refreshPromise;
+      const current = getAdminSession()?.refresh_token;
+      if (!current) throw new Error('Không tìm thấy phiên đăng xuất.');
+      const result = await apiRequest<{ logged_out: boolean }>('/auth/logout', {
+        method: 'POST',
+        body: JSON.stringify({ refresh_token: current }),
+      });
+      if (!result?.logged_out) throw new Error('Chưa xác nhận đăng xuất.');
+      clearAdminSession();
+    } finally {
+      logoutPending = false;
+    }
   },
 };
 

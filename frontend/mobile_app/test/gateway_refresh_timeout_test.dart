@@ -114,11 +114,7 @@ void main() {
             ..refreshToken = 'fixture';
       final outcome = expectLater(
         api.addReaction(messageId: 'fixture', emoji: '👍'),
-        throwsA(
-          slowRefresh
-              ? isA<ApiException>().having((e) => e.code, 'code', 30002)
-              : isA<TimeoutException>(),
-        ),
+        throwsA(isA<TimeoutException>()),
       );
       await tester.pump();
       expect(requests[1].url.path, '/api/v1/auth/refresh');

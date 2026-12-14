@@ -15,10 +15,10 @@ void main() {
     goApiClient,
     sharedPreferences,
   ) async {
-    final tokenStorage = SharedPreferencesTokenStorage(
-      read: () async => sharedPreferences.getString('user_access_token'),
-      save: (token) async => sharedPreferences.setString('user_access_token', token),
-      clear: () async => sharedPreferences.remove('user_access_token'),
+    final tokenStorage = SharedPreferencesTokenStorage.checked(
+      read: () => sharedPreferences.getString('user_access_token'),
+      save: (token) => sharedPreferences.setString('user_access_token', token),
+      clear: () => sharedPreferences.remove('user_access_token'),
     );
 
     final authenticationClient = GoAuthenticationClient(

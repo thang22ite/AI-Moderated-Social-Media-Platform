@@ -269,6 +269,15 @@ func createReverseProxy(target string) gin.HandlerFunc {
 	}
 
 	proxy := httputil.NewSingleHostReverseProxy(remote)
+	// Gateway middleware owns CORS. ReverseProxy otherwise appends the
+	// service's allow headers to the ones already written by Gin.
+	proxy.ModifyResponse = func(res *http.Response) error {
+		res.Header.Del("Access-Control-Allow-Origin")
+		res.Header.Del("Access-Control-Allow-Credentials")
+		res.Header.Del("Access-Control-Allow-Headers")
+		res.Header.Del("Access-Control-Allow-Methods")
+		return nil
+	}
 
 	return func(c *gin.Context) {
 		c.Request.Host = remote.Host

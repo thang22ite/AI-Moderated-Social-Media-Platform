@@ -1,7 +1,7 @@
 import 'dart:async';
 import 'dart:convert';
 import 'dart:io' show File, Platform;
-import 'package:flutter/foundation.dart';
+
 import 'package:http/http.dart' as http;
 import 'package:web_socket_channel/web_socket_channel.dart';
 
@@ -40,11 +40,17 @@ class GoApiClient {
   String? accessToken;
   String? refreshToken;
   String? currentUserId;
+  int _sessionVersion = 0;
+  bool _savingSession = false;
+  Future<bool>? _refreshing;
+  int? _refreshVersion;
+  int? _logoutVersion;
 
-  void Function(String access, String refresh)? onTokensUpdated;
+  /// The adapter persists each pair once before it becomes visible to callers.
+  FutureOr<void> Function(String access, String refresh)? onTokensUpdated;
 
   WebSocketChannel? _wsChannel;
-  StreamSubscription? _wsSubscription;
+  StreamSubscription<dynamic>? _wsSubscription;
   final StreamController<Map<String, dynamic>> _wsEventController =
       StreamController<Map<String, dynamic>>.broadcast();
 
@@ -57,7 +63,7 @@ class GoApiClient {
       return envBaseUrl;
     }
     // 10.0.2.2 is loopback for Android Emulator, localhost for iOS/Web/Desktop
-    if (!kIsWeb && Platform.isAndroid) {
+    if (const bool.fromEnvironment('dart.library.io') && Platform.isAndroid) {
       return 'http://10.0.2.2:8000/api/v1';
     }
     return 'http://localhost:8000/api/v1';
@@ -108,6 +114,7 @@ class GoApiClient {
     String? userId,
     bool connect = true,
   }) {
+    _sessionVersion++;
     accessToken = access;
     refreshToken = refresh;
     if (userId != null && userId.isNotEmpty) {
@@ -119,6 +126,7 @@ class GoApiClient {
   }
 
   void clearTokens() {
+    _sessionVersion++;
     disconnectWebSocket();
     accessToken = null;
     refreshToken = null;
@@ -210,6 +218,8 @@ class GoApiClient {
     String? mimeType,
   }) async {
     final uri = Uri.parse('$baseUrl/storage/upload');
+    final version = _sessionVersion;
+    final sentAccess = accessToken;
     var response = await _sendMultipartUpload(
       uri: uri,
       bytes: bytes,
@@ -217,7 +227,8 @@ class GoApiClient {
     );
 
     if (response.statusCode == 401) {
-      final refreshed = await refreshTokens();
+      final refreshed = await _retryAfterUnauthorized(version, sentAccess);
+      _checkSession(version);
       if (refreshed && accessToken != null) {
         response = await _sendMultipartUpload(
           uri: uri,
@@ -277,8 +288,7 @@ class GoApiClient {
         'avatar_url': normalizeMediaPath(avatarUrl),
       if (pushToken != null && pushToken.isNotEmpty) 'push_token': pushToken,
     });
-    _saveTokensFromResponse(res);
-    return res;
+    return _acceptSession(res);
   }
 
   Future<Map<String, dynamic>> login({
@@ -289,11 +299,55 @@ class GoApiClient {
       'email': email,
       'password': password,
     });
-    _saveTokensFromResponse(res);
-    return res;
+    return _acceptSession(res);
+  }
+
+  Future<Map<String, dynamic>> _acceptSession(Object? response) async {
+    if (response is! Map<String, dynamic>) {
+      throw const ApiException('Invalid session response');
+    }
+    final access = response['access_token'];
+    final refresh = response['refresh_token'];
+    final user = response['user'];
+    if (access is! String || access.isEmpty ||
+        refresh is! String || refresh.isEmpty ||
+        user is! Map<String, dynamic> || user['id'] is! String ||
+        (user['id'] as String).isEmpty) {
+      throw const ApiException('Invalid session response');
+    }
+    // Invalidate old requests before yielding to storage. In particular, a
+    // late refresh must not enqueue the old account after this write.
+    if (_savingSession) throw const ApiException('Session change in progress');
+    final version = ++_sessionVersion;
+    _savingSession = true;
+    try {
+      await onTokensUpdated?.call(access, refresh);
+      _checkSession(version);
+      _saveTokensFromResponse(response);
+      return response;
+    } finally {
+      _savingSession = false;
+    }
   }
 
   Future<void> logout() async {
+    final version = _sessionVersion;
+    if (_logoutVersion == version) {
+      throw const ApiException('Logout in progress');
+    }
+    _logoutVersion = version;
+    try {
+      await _logout(version);
+    } finally {
+      if (_logoutVersion == version) _logoutVersion = null;
+    }
+  }
+
+  Future<void> _logout(int version) async {
+    if (_refreshVersion == version) {
+      await _refreshing;
+      _checkSession(version);
+    }
     if (refreshToken != null && refreshToken!.isNotEmpty) {
       try {
         final result = await _request('POST', '/auth/logout', body: {
@@ -307,16 +361,20 @@ class GoApiClient {
         if (error.code != 30001 && error.code != 30002) rethrow;
       }
     }
+    _checkSession(version);
     clearTokens();
   }
 
 
   Future<Map<String, dynamic>> getProfile(String userId) async {
-    final res = await _request('GET', '/users/$userId');
-    if ((userId == 'me' || userId.isEmpty) && res is Map<String, dynamic>) {
-      final p = res['profile'] as Map<String, dynamic>? ?? res;
-      final id = p['id'] as String?;
-      if (id != null && id.isNotEmpty) {
+    final res = await _requestMap('GET', '/users/$userId', requireObject: true);
+    if (userId == 'me' || userId.isEmpty) {
+      final profile = res['profile'] ?? res;
+      if (profile is! Map<String, dynamic>) {
+        throw const ApiException('Invalid profile response');
+      }
+      final id = profile['id'];
+      if (id is String && id.isNotEmpty) {
         currentUserId = id;
       }
     }
@@ -466,11 +524,16 @@ class GoApiClient {
     String? repliedToCommentId,
   }) async {
     try {
-      return await _request('POST', '/posts/$postId/comments', body: {
-        'content': content,
-        if (repliedToCommentId != null && repliedToCommentId.isNotEmpty)
-          'replied_to_comment_id': repliedToCommentId,
-      });
+      return await _requestMap(
+        'POST',
+        '/posts/$postId/comments',
+        requireObject: true,
+        body: {
+          'content': content,
+          if (repliedToCommentId != null && repliedToCommentId.isNotEmpty)
+            'replied_to_comment_id': repliedToCommentId,
+        },
+      );
     } on ApiException catch (e) {
       if (e.code == 50002) {
         throw AIModerationException(e.message);
@@ -799,7 +862,9 @@ class GoApiClient {
 
   Future<Map<String, dynamic>> getNotifications({int limit = 20, int offset = 0}) async {
     final res = await _request('GET', '/notifications?limit=$limit&offset=$offset');
-    return (res is Map<String, dynamic>) ? res : {'items': [], 'count': 0, 'unread_count': 0};
+    return (res is Map<String, dynamic>)
+        ? res
+        : {'items': <dynamic>[], 'count': 0, 'unread_count': 0};
   }
 
   Future<int> getUnreadNotificationsCount() async {
@@ -815,34 +880,71 @@ class GoApiClient {
     await _request('PUT', '/notifications/read-all');
   }
 
-  /// Manually or automatically refresh the access token using refreshToken.
-  Future<bool> refreshTokens() => _refreshTokens();
+  void _checkSession(int version) {
+    if (version != _sessionVersion) throw const ApiException('Session changed');
+  }
 
-  Future<bool> _refreshTokens({bool forLogout = false}) async {
-    if (refreshToken == null || refreshToken!.isEmpty) return false;
-    try {
-      final uri = Uri.parse('$baseUrl/auth/refresh');
-      final resp = await _client.post(
-        uri,
-        headers: {'Content-Type': 'application/json'},
-        body: jsonEncode({'refresh_token': refreshToken}),
-      ).timeout(_requestTimeout);
-      if (resp.statusCode == 200) {
-        final dynamic decoded = jsonDecode(utf8.decode(resp.bodyBytes));
-        if (decoded is Map<String, dynamic> && decoded['data'] is Map &&
-            decoded['data']['access_token'] is String &&
-            (decoded['data']['access_token'] as String).isNotEmpty) {
-          _saveTokensFromResponse(decoded['data']);
-          return true;
-        }
-      }
-      if (forLogout && resp.statusCode != 401) {
-        throw ApiException('Could not refresh session', code: resp.statusCode);
-      }
-    } catch (_) {
-      if (forLogout) rethrow;
+  Future<bool> _retryAfterUnauthorized(
+    int version,
+    String? sentAccess, {
+    bool forLogout = false,
+  }) {
+    _checkSession(version);
+    if (_logoutVersion == version && !forLogout) {
+      throw const ApiException('Logout in progress');
     }
-    return false;
+    // Another request may have finished rotating while this one was in flight.
+    if (sentAccess != accessToken && _refreshVersion != version) {
+      return Future.value(accessToken != null);
+    }
+    return _refreshOnce();
+  }
+
+  /// A pending logout owns the final rotation, if its own request needs one.
+  Future<bool> refreshTokens() {
+    if (_logoutVersion == _sessionVersion) return Future.value(false);
+    return _refreshOnce();
+  }
+
+  Future<bool> _refreshOnce() {
+    if (_savingSession) {
+      return Future.error(const ApiException('Session change in progress'));
+    }
+    final version = _sessionVersion;
+    final pending = _refreshing;
+    if (_refreshVersion == version && pending != null) return pending;
+    _refreshVersion = version;
+    return _refreshing = _refreshTokens().whenComplete(() {
+      if (_refreshVersion == version) {
+        _refreshing = null;
+        _refreshVersion = null;
+      }
+    });
+  }
+
+  Future<bool> _refreshTokens() async {
+    if (refreshToken == null || refreshToken!.isEmpty) return false;
+    final version = _sessionVersion;
+    final resp = await _client.post(
+      Uri.parse('$baseUrl/auth/refresh'),
+      headers: {'Content-Type': 'application/json'},
+      body: jsonEncode({'refresh_token': refreshToken}),
+    ).timeout(_requestTimeout);
+    _checkSession(version);
+    if (resp.statusCode == 401) return false;
+    if (resp.statusCode != 200) {
+      throw ApiException('Could not refresh session', code: resp.statusCode);
+    }
+    final decoded = jsonDecode(utf8.decode(resp.bodyBytes));
+    final data = decoded is Map<String, dynamic> ? decoded['data'] : null;
+    if (data is! Map<String, dynamic> ||
+        data['access_token'] is! String ||
+        (data['access_token'] as String).isEmpty) {
+      throw const ApiException('Invalid session response');
+    }
+    _saveTokensFromResponse(data);
+    await onTokensUpdated?.call(accessToken!, refreshToken ?? '');
+    return true;
   }
 
   // ─── INTERNAL HTTP HELPER ─────────────────────────────────────────────────
@@ -851,9 +953,12 @@ class GoApiClient {
     String method,
     String path, {
     Map<String, dynamic>? body,
+    bool requireObject = false,
   }) async {
     final res = await _request(method, path, body: body);
-    return (res is Map<String, dynamic>) ? res : <String, dynamic>{};
+    if (res is Map<String, dynamic>) return res;
+    if (requireObject) throw const ApiException('Expected a JSON object');
+    return <String, dynamic>{};
   }
 
   Future<dynamic> _request(
@@ -861,6 +966,9 @@ class GoApiClient {
     String path, {
     Map<String, dynamic>? body,
   }) async {
+    if (_savingSession) throw const ApiException('Session change in progress');
+    final version = _sessionVersion;
+    final sentAccess = accessToken;
     final uri = Uri.parse('$baseUrl$path');
     final headers = <String, String>{
       'Content-Type': 'application/json',
@@ -886,7 +994,12 @@ class GoApiClient {
     var resp = await send().timeout(_requestTimeout);
     // Silent refresh token if 401 Unauthorized
     if (resp.statusCode == 401 && !path.contains('/auth/refresh') && !path.contains('/auth/login')) {
-      final refreshed = await _refreshTokens(forLogout: path == '/auth/logout');
+      final refreshed = await _retryAfterUnauthorized(
+        version,
+        sentAccess,
+        forLogout: path == '/auth/logout',
+      );
+      _checkSession(version);
       if (refreshed && accessToken != null) {
         headers['Authorization'] = 'Bearer $accessToken';
         if (path == '/auth/logout') {
@@ -896,6 +1009,7 @@ class GoApiClient {
       }
     }
 
+    _checkSession(version);
     dynamic decoded;
     try {
       decoded = jsonDecode(utf8.decode(resp.bodyBytes));
@@ -932,9 +1046,6 @@ class GoApiClient {
         if (u['id'] != null) {
           currentUserId = u['id'] as String;
         }
-      }
-      if (accessToken != null && accessToken!.isNotEmpty && onTokensUpdated != null) {
-        onTokensUpdated!(accessToken!, refreshToken ?? '');
       }
     }
   }

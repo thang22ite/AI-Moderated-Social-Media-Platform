@@ -83,3 +83,48 @@ M2-05 đã đạt qua Flutter, Gateway, Chat và PostgreSQL. Đối chiếu FE_B
 ### 10/12/2026 · M2-06 đạt sau cleanup
 
 Đã xóa riêng backend/services/gateway/server.exe theo xác nhận. Bản sao phục hồi ở %TEMP%/m206-backup-d72a5e1037d94ea59990f2f4f51a328f/server.exe, SHA-256 khớp bản gốc. Sau khi xóa, go build bốn entry Identity, Post, Chat, Gateway vào thư mục tạm thành công. Go vet và go test -count=1 đạt cho ./services/gateway/... và ./core/middleware. Flutter test --no-pub --concurrency=1 trên m1_gateway_contract_test.dart và m2_gateway_contract_test.dart qua Gateway mới với PostgreSQL local đạt 7/7. Đã kiểm chia sẻ, đánh dấu đọc, thêm/gỡ reaction, mapping lỗi và giới hạn 429. Đã dừng fixture và xác nhận file đã xóa vẫn vắng mặt trong workspace. M2-07 còn mở để kiểm hồi quy với dữ liệu có trước migration.
+
+## 14/12/2026 · M4-06 · Phiên và tài khoản · đã duyệt và thực hiện M4-C01
+
+M4-01 đến M4-05 có bằng chứng local cho NV05 và NV09. Phạm vi gồm Flutter Mobile VM, Web và Dashboard Chrome, Gateway và Identity. Không có APK trong đợt này. FE_BE_RESPONSIBILITY giữ NV05 ở BE, NV09 cần hoàn thiện BE và giữ quản lý phiên ở hai phía. Không có chỉ định REMOVE_DEAD_CODE hoặc REMOVE_DUPLICATE cho M4 trước lượt rà này. NV67 thuộc M20.
+
+### M4-C01 · Đề xuất trước khi duyệt · SAFE_TO_REMOVE trong hai luồng đã kiểm tra
+
+Chỉ bỏ lần gọi lưu qua callback khi GoApiClient xử lý **login và register**. Giữ nguyên cập nhật token trong bộ nhớ, currentUserId, hai lệnh lưu có await trong adapter và callback khi refresh. Không xóa file, class, package, API hay toàn bộ callback. Chưa thực hiện.
+
+- frontend/mobile_app/packages/api_repository/lib/src/go_api_client.dart dòng 280, 292, 835, 921–938. register, login và _refreshTokens đều gọi _saveTokensFromResponse. Khi có access token, hàm gọi onTokensUpdated kiểu void (dòng 44).
+- frontend/mobile_app/packages/authentication_client/go_authentication_client/lib/src/go_authentication_client.dart dòng 16–21, 88–98, 128–141. Callback lưu JSON qua TokenStorage và bắt lỗi. logInWithPassword và signUpWithPassword sau đó tự chờ lưu cùng JSON trước khi phát user. Xóa lệnh có await sẽ mất bảo đảm thứ tự và báo lỗi ghi. Xóa callback toàn cục sẽ làm mất lần lưu duy nhất khi refresh.
+- Trong workspace chỉ GoAuthenticationClient gán callback. Các test integration M1, M2, M4, M19 còn gọi GoApiClient trực tiếp. Giữ API và kiểm tra caller trực tiếp vẫn nhận token trong bộ nhớ. Nếu có consumer ngoài repo cần callback lúc login/register, dừng thay đổi và rà lại trước khi triển khai.
+- Kiểm chứng 14/12 bằng flutter test --no-pub --reporter expanded với test tạm %TEMP%/m406_9d9f76e491584235af9ae99832b94f84_test.dart, test/gateway_refresh_timeout_test.dart và test/logout_retry_test.dart từ frontend/mobile_app. 9/9 đạt, gồm ba ca mô tả hiện trạng và sáu ca hồi quy. Tạo client mới mỗi ca, MockClient trả user và cặp token giả, SharedPreferencesTokenStorage đọc null và đếm các lần gọi save. Login 2 lần, register 2 lần, mỗi ca chỉ một giá trị khác biệt. Refresh với setTokens(connect: false) ghi 1 lần. Đây là số lời gọi adapter, chưa đo số lần ghi vật lý hay chứng minh mất phiên.
+- Sau duyệt, giới hạn thông báo lưu ở nhánh refresh trong GoApiClient, chuyển ba ca thành test hồi quy kỳ vọng 1/1/1. Thử thêm ghi chậm và lỗi ghi trước khi phát user, khôi phục sau refresh, logout 500 rồi thử lại, kiểm Web và Mobile qua Gateway cùng DB riêng. Chạy analyze, test, build phù hợp và đối chiếu M4-05. Nếu hồi quy, phục hồi điểm gọi callback chung và dừng cleanup. Không thay schema hay contract HTTP.
+
+### Các mục giữ lại hoặc cần thêm bằng chứng
+
+| Vị trí và thành phần | Phân loại | Bằng chứng và lý do |
+|---|---|---|
+| frontend/mobile_app/lib/bootstrap.dart:47, main_development.dart, main_staging.dart, main_production.dart:18–24 và frontend/web_app/lib/main.dart:34–44 | KEEP_REQUIRED | Các entry độc lập tạo adapter và gắn SharedPreferences cho user_access_token. pubspec.yaml Mobile:67–70 và Web:62–65 trỏ cùng package. Không gỡ DI, import hoặc khóa lưu phiên. |
+| frontend/mobile_app/packages/user_repository/lib/src/user_repository.dart:34–76, lib/auth của Mobile, frontend/web_app/lib/src/auth/view/login_page.dart:37 và signup_page.dart:42 | KEEP_REQUIRED | Form và Cubit gọi repository qua AuthenticationClient. Hai AppBloc Mobile:25,61 và Web:69,97 lắng nghe user và xử lý logout. Không thay BLoC, route, DTO, validation hay nút thử lại. |
+| GoAuthenticationClient._restoreSession:30–65, GoApiClient.setTokens, connectWebSocket, clearTokens, refreshTokens, _request | KEEP_REQUIRED | Đọc phiên cũ và JSON, lấy hồ sơ trước handshake Chat, xoay token khi 401 và gửi lại logout. Test integration/m4_session_test.dart dùng refreshTokens trực tiếp. Không bỏ tương thích phiên cũ khi chưa nghiệm thu M4-07. |
+| frontend/mobile_app/packages/authentication_client/token_storage/lib/src/token_storage.dart:18–51, test/gateway_refresh_timeout_test.dart:30 | KEEP_REQUIRED | InMemoryTokenStorage dùng trong test. SharedPreferencesTokenStorage là implementation thật và được dùng trong test phiên. |
+| frontend/admin_dashboard/src/pages/Login.tsx:47–51, services/apiClient.ts:138–158,196–210,246–249 và components/Layout.tsx:205–223 | KEEP_REQUIRED | Dashboard có storage riêng. Lần đầu và retry sau 401 dùng token khác nhau. 500 phải giữ phiên để bấm lại. Chrome M4-05 đã kiểm lỗi và khôi phục. |
+| backend/services/gateway/cmd/server/main.go:148 và backend/services/identity/cmd/server/main.go:44–59, internal/handler/auth_handler.go:55–157 | KEEP_REQUIRED | Gateway giới hạn tần suất và proxy. Identity đăng ký 4 POST, kiểm JWT logout, gọi service và ghi blacklist Redis được core/middleware/ratelimit.go:106 đọc. docker-compose.yml:83,210,220 và test_e2e.py:78,225,242 còn dùng các entry này. |
+| backend/services/identity/internal/service/auth_service.go:81–178 và internal/repository/identity_repo.go:46,175–197, backend/services/admin/internal/repository/admin_repo.go:273,515 | KEEP_REQUIRED | Tạo tài khoản, cấp mới, xoay trong transaction và thu hồi theo phiên có tác dụng khác nhau. Admin thu hồi theo user. Giữ bảng, migration, cấu hình TTL, Redis, session_test.go và shared_pool_test.go. |
+| legacy_docs/legacy_packages/supabase_authentication_client/lib/src/supabase_authentication_client.dart:42–191, tham số phone của AuthenticationClient | BLOCKED_BY_DEPENDENCY | NV06–08 tạm hoãn theo quyết định phạm vi. Adapter gốc dùng làm đối chiếu, phone còn trong interface. Chỉ xét lại khi chốt provider và recovery. |
+| frontend/mobile_app/packages/authentication_client/authentication_client/lib/src/authentication_client.dart:30 LogInWithPasswordCanceled | KEEP_REQUIRED | Kiểu exception công khai được UserRepository.logInWithPassword bắt ở user_repository.dart:58. Giữ cùng interface. |
+| Consumer ngoài workspace của GoApiClient.onTokensUpdated | NEED_REVIEW | Chưa có bằng chứng về ứng dụng ngoài đồ án. Không xóa callback công khai hoặc mở rộng M4-C01 ra ngoài hai luồng local. |
+
+Không thấy đường ghi phiên bổ sung trong mã sinh đã rà hoặc job ở entry Identity. Điều này không đủ để loại consumer ngoài repo. _otherPartyId nằm ở Chat, ngoài M4. Chưa xóa gì, chưa chạy kiểm thử sau cleanup. M4-07 và M4-08 chưa bắt đầu.
+
+### M4-C01 · Kết quả sau xác nhận ngày 14/12/2026
+
+Đã chuyển lời gọi onTokensUpdated khỏi _saveTokensFromResponse vào _refreshTokens sau khi nhận access token hợp lệ ở frontend/mobile_app/packages/api_repository/lib/src/go_api_client.dart. Adapter vẫn chờ lưu trước khi phát người dùng đăng nhập. Không xóa file, dependency, callback công khai hoặc chức năng tạm hoãn. Consumer trực tiếp của GoApiClient.login/register vẫn nhận token trong bộ nhớ nhưng không còn nhận callback ở hai thao tác này.
+
+- Thêm frontend/mobile_app/test/session_token_storage_test.dart. Năm ca kiểm login và register khi lưu chậm hoặc ném lỗi, không phát user quá sớm, giữ ID và cặp token khi thành công, refresh ghi cặp mới. Số lần gọi lưu từ 2/2/1 xuống 1/1/1.
+- Chạy cùng gateway_refresh_timeout_test.dart, logout_retry_test.dart và integration/m4_session_test.dart với M4_GATEWAY_URL=http://127.0.0.1:35851/api/v1. 12/12 đạt trên Flutter VM, gồm PostgreSQL riêng, Miniredis và Gateway thật cho ca tích hợp. Hồ sơ 401, refresh 200, hồ sơ 200, WebSocket 101, logout 200, hai lần dùng lại refresh đều 401.
+- Web debug build lại từ lib/main.dart. Chrome khác cổng đếm đúng một lần localStorage.setItem cho user_access_token lúc login. Reload giữ phiên, logout 500 giữ token, thử lại 200 xóa token, reload về /auth. Đã dừng fixture. Không chạy lại Dashboard, không build APK.
+- Mobile flutter test --no-pub --concurrency=1 mặc định đạt 21, bỏ qua 11 ca theo cấu hình. Không cộng với bộ M4 vì có ca trùng. Go test -count=1, vet và build trên sáu module go.work đạt trong cấu hình mặc định.
+- flutter analyze --no-pub cho hai file trả 1. Kiểm riêng test mới bằng dart analyze đạt. So sánh bản trước tái dựng từ thay đổi nhỏ này và bản sau trong thư mục tạm cùng cấu hình api_repository cho thấy cùng sáu lỗi, chỉ giảm một cảnh báo độ dài dòng. Xem M4-ANA01. Không khẳng định analyzer toàn dự án đạt.
+
+### 14/12/2026 · M4-C01 sau sửa M4-F02 và M4-F03
+
+Giữ tiêu chí ghi đúng một lần cho login, register và refresh. Mô tả trước đây về callback chỉ dùng cho refresh là lịch sử. GoApiClient._acceptSession nay chờ onTokensUpdated của adapter lưu trước khi nhận phiên, thay cho hai lệnh saveToken trong logInWithPassword và signUpWithPassword. Refresh chờ cùng callback. GoAuthenticationClient._writeStorage xếp hàng ghi/xóa. Client không gắn adapter vẫn nhận token trong bộ nhớ. Không xóa API hay package. Xem reviews/M4_REVIEW.md checkpoint 4.

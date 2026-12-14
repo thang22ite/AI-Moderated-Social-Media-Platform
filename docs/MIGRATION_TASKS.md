@@ -182,11 +182,11 @@ Mỗi module có tám task tuần tự. Mỗi mã NV bên dưới task là một
 | M4-01 | Đạt Backend local · NV05 và NV09 · 13/12/2026 | M2-08, M3-08, M19-08 | Phạm vi đã duyệt gồm NV05 và NV09. NV06–08 DEFERRED. Giữ hành vi gốc ở các mục KEEP. Với module thiết bị hoặc UI thuần, ghi API upstream đã sẵn sàng và lý do không cần patch Go. | Đối chiếu actor, điều kiện ghi/đọc và kết quả mong muốn trong từng phiếu NV. |
 | M4-02 | Đạt Backend local · 13/12/2026 | M4-01 | Mỗi ca server bên dưới có kết quả thực tế, trạng thái DB và lỗi phù hợp. | Chạy fixture hợp lệ và nhánh lỗi theo từng phiếu, ghi đầu vào/đầu ra trước và sau. |
 | M4-03 | Đã xác nhận contract Backend · hai sai lệch client chuyển M4-04 | M4-02 | Có phiên bản request, response, lỗi và kết quả so client cũ. Mọi thay đổi contract đã được duyệt. | Chụp payload thực tế của caller, đối chiếu từng trường và mã lỗi với API_CONTRACT. Với module nội bộ đối chiếu interface hoặc artifact. |
-| M4-04 | Đạt kết nối local · kiểm UI đầy đủ tại M4-05 | M4-03 | Caller hiện hữu đọc đúng DTO và giữ UI/UX đã ghi nhận. Với module nội bộ, xác nhận đường gọi từ service/job thay cho màn hình. | So hai bản trên cùng luồng, kể cả loading, lỗi, retry và dữ liệu cache nếu có. |
-| M4-05 | PARTIAL · Dashboard và Mobile local đạt, Web gốc bị chặn | M4-04 | Hoàn tất từng ca NV qua entry thật và đối soát kết quả sau mở lại. | Chạy ca cụ thể từng phiếu từ UI hoặc job đến nơi lưu, so ID, dữ liệu và trạng thái hiển thị. |
-| M4-06 | Dọn code dư thừa | M4-05 | Chỉ bỏ nhánh đã được chứng minh dư sau khi mọi caller chuyển. Ghi lý do giữ cho từng ứng viên chưa đủ chứng cứ. | Tra entry, import, job deploy và consumer ngoài repo. Chạy lại ca NV trước và sau khi bỏ nhánh trên môi trường thử. |
-| M4-07 | Kiểm thử regression | M4-06 | Fixture cũ và bản client trước vẫn hoàn tất các luồng đã cam kết. | Chạy lại ca NV với dữ liệu có trước migration, so kết quả và ảnh giao diện liên quan với baseline. |
-| M4-08 | Independent review | M4-07 | Người khác tác giả đối chiếu bằng chứng, phê duyệt hoặc ghi lỗi cần mở lại trước khi phát hành. | Lặp độc lập ít nhất một ca rủi ro cao trong module, kiểm log, chênh lệch và khả năng rollback. |
+| M4-04 | Đạt · Dashboard M4-F06 đã sửa · giữ kết quả Flutter | M4-03 | Caller hiện hữu đọc đúng DTO và giữ UI/UX đã ghi nhận. Với module nội bộ, xác nhận đường gọi từ service/job thay cho màn hình. | So hai bản trên cùng luồng, kể cả loading, lỗi, retry và dữ liệu cache nếu có. |
+| M4-05 | Đạt · Chrome + Go + SQL M4-F06 · giữ kết quả Mobile và Web | M4-04 | Hoàn tất từng ca NV qua entry thật và đối soát kết quả sau mở lại. | Chạy ca cụ thể từng phiếu từ UI hoặc job đến nơi lưu, so ID, dữ liệu và trạng thái hiển thị. |
+| M4-06 | Đã duyệt và thực hiện M4-C01 · kiểm thử phiên local đạt · xem M4-ANA01 | M4-05 | Chỉ bỏ nhánh đã được chứng minh dư sau khi mọi caller chuyển. Ghi lý do giữ cho từng ứng viên chưa đủ chứng cứ. | Tra entry, import, job deploy và consumer ngoài repo. Chạy lại ca NV trước và sau khi bỏ nhánh trên môi trường thử. |
+| M4-07 | Đạt theo phạm vi local được duyệt ngày 14/12/2026 | M4-06 | Dùng fixture M4-05, client trước cleanup và adapter gốc giả lập theo quyết định nghiệm thu local. | Xem bằng chứng M4-07 và docs/evidence/M4-07. Không xác nhận chuyển phiên Supabase thật hoặc tương đương APK cũ. |
+| M4-08 | PASS_WITH_NOTES · tái duyệt sau M4-F06 · phạm vi local | M4-07 | Người khác tác giả đối chiếu bằng chứng, phê duyệt hoặc ghi lỗi cần mở lại trước khi phát hành. | Lặp độc lập ít nhất một ca rủi ro cao trong module, kiểm log, chênh lệch và khả năng rollback. |
 
 **NV05 · Đăng ký và đăng nhập bằng email/mật khẩu · KEEP_BE.** Chủ trì nghiệp vụ. Identity tạo danh tính, kiểm mật khẩu và cấp phiên. Flutter chỉ thu form và lưu phiên.
 
@@ -1216,7 +1216,9 @@ Mỗi module có tám task tuần tự. Mỗi mã NV bên dưới task là một
 
 <a id="m21"></a>
 
-## M21 · Flutter Web và các màn hình
+## M21 · Web người dùng (Flutter Web hiện tại, dự kiến chuyển sang Angular)
+
+**Định hướng 14/12/2026, chưa triển khai.** M21-03 đối chiếu DTO và lỗi Go với Flutter Web. Trước M21-04 xác nhận thiết kế, ánh xạ route và màn hình sang Angular, ghi rõ file đích khi có dự án. M21-04/05 kiểm tra đăng ký, đăng nhập, refresh, logout, reload, quyền, điều hướng, album hỗn hợp và các luồng Web liên module trên Gateway local. M21-06 giữ bản Flutter Web để rollback cho đến khi được duyệt dọn. M21-07/08 chạy lại hồi quy và duyệt độc lập trên Angular. Kết quả Flutter Web trước đây chỉ là mốc đối chiếu. M20 Flutter và M22 React giữ nguyên.
 
 **P1.** Kiểm phiên Web, reload và album hỗn hợp. Phụ thuộc đầu vào M5-08, M7-08, M10-08, M11-08, M12-08, M13-08, M25-08, M26-08. File đầu mối `frontend/web_app/lib/main.dart:32` · `frontend/web_app/pubspec.yaml:48`. Rủi ro và phạm vi rollback của tám task được ghi dưới đây.
 
@@ -1680,3 +1682,106 @@ Sửa tại frontend/mobile_app/packages/api_repository/lib/src/go_api_client.da
 
 - M21-F01 · OPEN. Flutter Web pubspec.lock trỏ thư mục cũ. Sau khi giải dependency ở bản tạm, lib/main.dart thiếu import GoApiClient và SharedPreferences. lib/src/chats/view/chats_page.dart thiếu RealtimeChannel, _otherPartyId và tham chiếu ChatInbox.chatType không tồn tại. Cần build lại entry gốc rồi lặp luồng Chrome trước khi đóng M4-05.
 - M2-F03 · OPEN. Khi gọi qua cổng khác, Chrome nhận hai giá trị Access-Control-Allow-Origin giống nhau và chặn POST /auth/login dù Gateway ghi 200. Kiểm tra middleware CORS ở Gateway và Identity, kiểm lại cả preflight lẫn phản hồi thực. Các lượt UI đạt ở trên sử dụng proxy cùng nguồn.
+
+### 14/12/2026 · M21-F01 · Build Web đạt
+
+frontend/web_app thay pubspec.yaml (api_repository trực tiếp), pubspec.lock (pub get --offline báo 89 thay đổi), lib/main.dart (GoApiClient và SharedPreferences), lib/src/chats/view/chats_page.dart (RealtimeChannel, khai báo _otherPartyId và nhận diện nhóm theo participant.id == id như phần chi tiết). flutter build web --debug --no-pub --no-wasm-dry-run --no-web-resources-cdn --dart-define=API_BASE_URL=http://127.0.0.1:35851/api/v1 đạt, giữ hai route Chat. Chưa kiểm chức năng gọi hoặc nhắn tin.
+
+### 14/12/2026 · M2-F03 · Test Gateway đạt
+
+backend/services/gateway/cmd/server/main.go bỏ bốn header Access-Control-Allow-* do middleware đã đặt tại Gateway (Origin, Credentials, Methods, Headers). cors_test.go dùng hai httptest server kiểm OPTIONS 204 và POST 401, giữ body và X-Service. go test -count=1 và go vet cho ./services/gateway/... ./core/middleware đạt. go build ./services/gateway/cmd/server ra binary fixture đạt. Chưa thay đổi chính sách origin.
+
+### 14/12/2026 · M4-05 · Đạt kiểm thử phiên local NV05/NV09
+
+Kết quả này thay trạng thái OPEN của M21-F01 (build) và M2-F03 (CORS) ngày 13/12. Chrome headless mở hai bản build trên cổng riêng, gọi trực tiếp Gateway 127.0.0.1:35851/api/v1. Dùng PostgreSQL và Miniredis thử riêng. Đã dừng các tiến trình fixture.
+
+- Web gốc đăng nhập 200, reload /users/me 200, giữ nguyên user_access_token, WebSocket 101. OPTIONS logout 204. Khi giả lập lỗi Miniredis, POST logout 500 giữ token, ảnh màn hình hiện thông báo lỗi và Thử lại. Khôi phục rồi bấm lại được 200, xóa token và reload vẫn ở /auth. Không ghi nhận lại pageerror của bản tạm.
+- Dashboard đăng nhập 200. Lần đầu script đợi đăng xuất trước khi mở menu nên timeout. Sau khi mở menu avatar đúng UI, reload giữ nguyên admin_token, admin_refresh_token và admin_user. Logout 500 hiện Thử lại và giữ cả ba giá trị. Retry 200 xóa cả ba, reload về /login. Không chỉnh source Dashboard.
+- Mobile dùng bằng chứng 13/12 gồm đăng ký, đăng nhập, phục hồi phiên và thu hồi token (7/7 VM, SQL 3/3). Không chạy lại Mobile hay APK ngày 14/12. Không suy rộng sang đăng ký UI Web, cuộc gọi Chat, NV06–08 hoặc toàn bộ regression.
+- M4-06 tiếp theo chỉ kiểm kê và đối chiếu dependency. Không xóa trước khi xác nhận. _otherPartyId hiện chỉ được gán, cần rà riêng ở Chat.
+
+### 14/12/2026 · M4-06 · Chờ duyệt M4-C01
+
+P1 · phụ thuộc M4-05. Xem CLEANUP_REPORT.md mục M4-C01. Đề xuất bỏ lần ghi trùng qua callback cho login và register trong frontend/mobile_app/packages/api_repository/lib/src/go_api_client.dart. Giữ lưu có await ở GoAuthenticationClient và callback refresh. Trước cleanup 9/9 test Flutter đạt, số lần gọi save lần lượt 2/2/1. Sau duyệt cần test 1/1/1, lỗi lưu, phục hồi, logout retry và E2E. Nếu sai, phục hồi callback như trước. Chưa thay source, chưa đóng M4-06.
+
+### 14/12/2026 · M4-C01 đã thực hiện sau duyệt
+
+Đã sửa GoApiClient và thêm session_token_storage_test.dart, đạt 1/1/1 lần lưu. 12/12 M4, Chrome Web, build Web và Go test/vet/build đạt. Đối chiếu trước và sau tại CLEANUP_REPORT.md. M4-07 còn cần hồi quy dữ liệu trước migration và client cũ.
+
+**M4-ANA01 · Đã xử lý lỗi và cảnh báo package ngày 14/12/2026 · P2 · Hiện trạng trước sửa.** api_repository/pubspec.yaml không khai báo Flutter dù lib/src/go_api_client.dart import flutter/foundation.dart và dùng kIsWeb. Ngoài hai lỗi này còn bốn return_of_invalid_type trong register, login, getProfile và createComment khi trả dynamic. Tách riêng khỏi M4-C01. Rà phụ thuộc SDK và kiểu dữ liệu trước khi thay đổi, kiểm mapping và chạy lại analyze, test và build hai client. Không thay hợp đồng API.
+
+### 14/12/2026 · M4-07 · Bằng chứng hồi quy NV05/NV09
+
+1. **Adapter gốc, 1/1.** File packages/authentication_client/supabase_authentication_client/lib/src/supabase_authentication_client.dart của F:/DoAnTotNghiep - Copy/flutter_instagram_clone có SHA-256 B342875A01FBA8DBAA0216ED0185FE7904B190901FA754D19E70077FF049A403, trùng legacy_docs/legacy_packages/supabase_authentication_client/lib/src/supabase_authentication_client.dart. Ba entry main_* dùng InMemoryTokenStorage dòng 33. Adapter lưu user.id ở _onUserChanged, không phải cặp token Go. Chạy bản sao adapter và storage nguyên gốc với Flutter test, supabase_flutter 2.12.0 từ cache (manifest gốc yêu cầu ^2.12.4), Google và PowerSync giả, HTTP MockClient. Đã kiểm metadata đăng ký, email/password, ID trong bộ nhớ, refresh SDK, xóa local rồi signOut Supabase và Google. Không chạy APK, PowerSync hoặc Supabase thật. Bài thử tạm ở %TEMP%/m407-local-54f7d9f0fcf64ac0960a134678d39906/test/legacy_test.dart.
+2. **Client Go trước cleanup, 2/2.** git show 6fa7f28:frontend/mobile_app/packages/api_repository/lib/src/go_api_client.dart lấy client trước M4-C01. Không phải bản Supabase. Bài thử %TEMP%/m407-cross-43618ca431ac4b57bda8bc855a350b91/cross_test.dart dùng hai bản GoApiClient, tự lưu JSON qua callback cũ, khôi phục bằng GoAuthenticationClient hiện tại, refresh rồi đọc lại JSON bằng client cũ. Qua Gateway, Identity và PostgreSQL riêng với user fixture ngày 13/12, cùng ID và email, refresh cũ bị từ chối, logout xong refresh mới cũng bị từ chối. Ca thứ hai logout một phiên vẫn cho phiên khác refresh và logout. audit.go đọc trước/sau, users.id ổn định, tổng refresh_tokens tăng 5 và số revoked tăng 5. Không ghi token vào tài liệu. Đã dừng fixture.
+3. **Chrome local, 2/2 luồng.** Mở lần lượt session_probe.dart build ngày 13/12 (thay hai route Chat bằng widget trống) và main.dart hiện tại ở hai cổng khác Gateway. Cùng viewport 1360 × 850 và fixture. Cả hai login 200, reload giữ token và /users/me 200. Giả lập Miniredis lỗi, logout 500 vẫn giữ phiên. Thử lại trả 200, xóa token và reload về /auth. Đã dừng fixture. Hai cặp PNG giống từng byte, lưu một ảnh mỗi trạng thái trong docs.
+
+| Ảnh | SHA-256 giống nhau ở cả hai bản |
+|---|---|
+| [Lỗi đăng xuất](evidence/M4-07/error.png) | 03C5FFA12A8485165844C46A86E7BB53AF9634FD110A80499CF85C6E50067A02 |
+| [Đăng nhập sau khi tải lại](evidence/M4-07/auth.png) | 9C47538792D3B6D873976831F02DE090B9EF576EE268CB267BAC0DC2DE2D6960 |
+
+**M4-07 · PARTIAL.** Git chỉ có commit 6fa7f28 đã dùng Go. Trong workspace, F:/DoAnTotNghiep - Copy và F:/DoAn/flutter_social_media chưa tìm được snapshot người dùng trước migration có nguồn gốc kiểm chứng hoặc ảnh chuẩn của luồng gốc. Không sử dụng tài khoản Supabase thật. Fixture ngày 13/12 có trước cleanup, sau migration. Chưa chứng minh APK cũ chạy với dữ liệu gốc hoặc chuyển phiên Supabase sang Go. M4-08 chờ đối chiếu với dữ liệu thử lịch sử và ảnh gốc hoặc quyết định nghiệm thu theo phạm vi local của riêng M4-07.
+
+### 14/12/2026 · M4-07 duyệt local, M4-08 FAIL
+
+Quyết định duyệt local thay cho trạng thái PARTIAL của M4-07 ở trên. Cần kiểm lại M4-04 và M4-05 sau sửa. Xem [review](reviews/M4_REVIEW.md) và [ca tái hiện](reviews/M4_REPRO.md). Các task dưới đây còn mở, không thay đổi API hoặc schema.
+
+| ID | Ưu tiên và phạm vi | Điều kiện đạt |
+|---|---|---|
+| M4-F01 | High · M4-04/05 · GoApiClient, GoAuthenticationClient, Dashboard apiClient.ts | Refresh 500 hoặc timeout giữ phiên và cho thử lại. Refresh bị từ chối thực sự kết thúc phiên. Kiểm me, Dashboard stats và logout. |
+| M4-F02 | High · M4-04/C01 · GoApiClient và GoAuthenticationClient | Login và register lỗi lưu không để lại token, ID hoặc Bearer mới trong khi UI báo thất bại. Không phá phiên khác. |
+| M4-F03 | Medium · M4-04/C01 · callback lưu sau refresh | Ghi chậm không khôi phục dữ liệu sau logout hoặc ghi đè phiên mới. Kiểm lỗi lưu và duy trì 1/1/1. |
+| M4-F04 | Medium · M4-04/05 · GoApiClient | Hai GET cùng phiên gặp 401 chỉ refresh một lần, đều retry thành công, không lặp vô hạn. Kiểm cả 401 đến muộn. |
+
+Tái duyệt M4-08 sau bốn task, kiểm hồi quy M4-07 và kết quả độc lập từ người khác tác giả. Chưa chuyển M5.
+
+### 14/12/2026 · M4-F01 · Đạt kiểm tra nhánh lỗi
+
+GoApiClient phân biệt refresh 401 với 500, timeout và phản hồi hỏng. apiClient.ts giữ phiên khi lỗi tạm thời và đặt timeout refresh 15 giây. session_recovery_test.dart, session_token_storage_test.dart và gateway_refresh_timeout_test.dart đạt 12/12, gồm thử lại và timeout thực thay cho lỗi 401 cũ. Dashboard test/session.test.mjs đạt 6/6, tsc --noEmit đạt. Tiếp theo F02. Chờ E2E chung.
+
+### 14/12/2026 · M4-F02 · Đạt kiểm tra ghi lỗi
+
+GoApiClient và GoAuthenticationClient dùng chung một lần lưu được chờ trước khi công bố phiên login/register. SharedPreferencesTokenStorage.checked tại ba entry Mobile và main.dart Web kiểm cả kết quả false, thử phục hồi cache. Mở rộng session_token_storage_test và session_recovery_test. 13/13 đạt gồm kiểm token, user ID và Bearer cũ sau khi đổi tài khoản thất bại. Tiếp theo F03.
+
+### 14/12/2026 · M4-F03 · Đạt kiểm tra thứ tự ghi
+
+GoAuthenticationClient xếp hàng ghi và xóa, GoApiClient chờ callback lưu và kiểm phiên. Flutter 16/16 đạt. Ca ghi chậm khởi động logout rồi giải phóng lệnh ghi trước khi chờ logout, vì logout nay phải đợi hàng đợi. Kiểm cả đổi tài khoản và ghi refresh thất bại. Chưa mô phỏng lỗi đĩa trên thiết bị. Tiếp theo F04.
+
+### 14/12/2026 · M4-F04 · Đạt kiểm tra đồng thời
+
+GoApiClient dùng chung Future refresh cho cùng phiên, dùng token đã đổi khi 401 về muộn và chặn retry qua phiên khác. Áp dụng cho HTTP và upload. session_recovery_test, session_token_storage_test và gateway_refresh_timeout_test đạt 21/21 kể cả 401 đồng thời, đến trễ, logout xen giữa, chuyển tài khoản và lỗi tạm thời. Đang chạy xác nhận chung M4-08.
+
+### 14/12/2026 · M4-08 · F01–F04 đạt local, BLOCKED chờ tái duyệt độc lập
+
+Xem reviews/M4_REVIEW.md checkpoint 4 và reviews/M4_REPRO.md. Đã chặn thêm phản hồi refresh cũ đến trong lúc lưu tài khoản mới. Bản cuối Mobile 35 đạt, 10 skip, Dashboard 6/6, Identity 2/2, client Git cũ 2/2 và SQL 5/5 revoked. Web và Dashboard build và Chrome đạt. Chưa build APK. M4-ANA01 còn mở. Không thay Backend hay contract. Tiếp theo reviewer khác tác giả kiểm tra lại M4-08 trước khi mở M5.
+
+### 14/12/2026 · M4-ANA01 · Đạt tiêu chí lỗi kiểu và dependency
+
+- frontend/mobile_app/packages/api_repository/lib/src/go_api_client.dart dùng dart.library.io trước Platform.isAndroid để package Dart không phụ thuộc Flutter. Giữ API_BASE_URL, địa chỉ emulator Android và localhost. getProfile và createComment dùng _requestMap với requireObject, trả ApiException nếu dữ liệu không phải object. Các caller khác giữ fallback trước đây. Bổ sung kiểu cho subscription và danh sách thông báo rỗng. Không thay request, schema hoặc contract. login/register đã xử lý ở F02.
+- test/src/api_repository_test.dart trong cùng package thay test mẫu gọi ApiRepository không tồn tại bằng 9 ca GoApiClient. Kiểm gateway mặc định, hồ sơ lồng/phẳng, ID người xem, bình luận, phản hồi sai kiểu và lỗi kiểm duyệt 50002. dart test -r expanded -p vm -p chrome đạt 18/18. HTTP của package được giả lập.
+- dart analyze --format machine từ 5 error, 2 warning, 155 info xuống 0 error, 0 warning, 152 info, mã 0. flutter analyze --no-pub mặc định trả 1 do info, chưa đạt tiêu chí sạch toàn bộ lint. Không đổi quy tắc analyzer. 152 info đều ở go_api_client.dart, gồm 80 public_member_api_docs, 33 lines_longer_than_80_chars, 21 avoid_dynamic_calls và 18 mục khác. Theo dõi riêng việc rà lint đa module, không refactor ngoài M4.
+- Mobile flutter test --no-pub --concurrency=1 với M4_GATEWAY_URL trỏ Gateway cổng 35851 đạt 35, bỏ qua 10 ca ngoài M4 không có cấu hình. GET me 401, refresh 200, me 200, logout 200, hai token refresh cũ bị từ chối. Đã dừng PostgreSQL và các service thử. Chưa gửi bình luận thật qua dịch vụ AI.
+- Flutter Web build debug từ main.dart với API_BASE_URL local đạt. Mobile flutter build bundle --debug --no-pub --target lib/main_development.dart --asset-dir=build/m4_ana01_assets đạt, cảnh báo 173 chuỗi tiếng Tây Ban Nha chưa dịch. Không đóng gói APK, không chạy thiết bị. M4-08 vẫn chờ tái duyệt độc lập.
+
+### 14/12/2026 · M4-F05 · High · M4-04, M4-05, M4-08 · NV09
+
+Phản hồi refresh xen giữa lúc gửi và nhận logout có thể làm body logout chứa token cũ. Trước sửa, HTTP giả lập cho thấy Flutter vẫn refresh khi logout đang chờ. Dashboard thất bại ở cả hai thứ tự. Đây là bằng chứng về request client, không kết luận đã có phiên thực bị lộ. Điều kiện đạt là chờ refresh đã chạy, chặn refresh nền trong lúc logout, chỉ cho chính logout làm mới một lần khi nhận 401, gửi cặp token hiện hành và cho thử lại sau 500. Không đổi API hoặc schema. Rollback riêng phần đồng bộ của client bị ảnh hưởng nếu phát hiện hồi quy, sau đó chạy lại test đồng thời và E2E trước khi duyệt.
+
+### 14/12/2026 · M4-F05 · Đạt local
+
+GoApiClient.logout chờ refresh đang chạy và ngăn refresh nền cùng phiên. Dashboard apiClient.ts chờ refresh, lấy token mới nhất trước logout. Thêm test/session_recovery_test.dart, test/integration/m4_session_test.dart và test/session.test.mjs của Dashboard. Flutter 37 đạt, 10 skip. Gateway thật nhận logout 401, refresh 200, logout 200 rồi từ chối cả hai refresh token. Dashboard 8/8, tsc, ESLint, Vite build đạt. Mobile bundle và Flutter Web build đạt. Chrome Web qua lỗi 500 và thử lại. Chrome Dashboard giữ yêu cầu biểu đồ thay vì chặn xác minh ban đầu, kiểm cả hai thứ tự và token gửi khớp. Phát hiện M4-F01b trong App.tsx, Dashboard reload 401 rồi refresh 500 làm mất cả ba mục storage do ProtectedLayout. Đang xử lý.
+
+### 14/12/2026 · M4-F01b · Đạt local · Dashboard xác minh phiên
+
+App.tsx ProtectedLayout trước đây xóa storage với mọi lỗi getStats. Bản mới giữ phiên khi lỗi tạm thời, chặn hiển thị nội dung quản trị và thêm nút Thử lại. apiClient.ts giữ status của lỗi HTTP và xử lý refresh 403. Dashboard test/session.test.mjs đạt 10/10. TypeScript, ESLint và Vite build đạt. Chrome tái hiện trước sửa 401 rồi 500 mất cả ba mục. Sau sửa giữ đủ ba mục, thử lại thành công qua Gateway thật. Giả lập 403 về /login, storage rỗng. Hai thứ tự M4-F05 đạt lại. Đã dừng fixture. M4-08 vẫn chờ người duyệt khác tác giả, chưa mở M5.
+
+### 14/12/2026 · M4-F06 · RESOLVED · High · P1 · M4-04/05/07/08 · NV09
+
+**Dashboard có thể báo đăng xuất thành công sau khi chỉ ghi được một phần cặp token.** Xem [tái duyệt độc lập](reviews/M4_INDEPENDENT_REVIEW.md). Trên HTTP và storage giả lập, lỗi ghi admin_refresh_token sau khi đã ghi admin_token làm lần thử lại gửi cặp không khớp. Theo source Identity, thu hồi refresh cũ có thể cập nhật 0 hàng mà không báo lỗi. Chưa có bằng chứng về rò rỉ dữ liệu thật. Ca ba phiên ở checkpoint 6 kiểm đường lưu bình thường, không phủ lỗi ghi từng khóa.
+
+- Sửa frontend/admin_dashboard/src/services/apiClient.ts trong tryRefreshAdminToken, apiRequest và authApi.logout. Đối chiếu components/Layout.tsx, App.tsx và pages/Login.tsx để tránh dùng phiên cũ sau chuyển tài khoản. Thêm ca hồi quy vào frontend/admin_dashboard/test/session.test.mjs.
+- Phải dùng nhất quán cặp vừa cấp khi retry trong cùng phiên nếu storage ném lỗi. Không báo thành công dựa trên cặp cũ, không giữ token sau logout và không để phiên dự phòng lẫn giữa tài khoản. Giữ logout lặp an toàn, không đổi API, schema hay cách thu hồi phiên độc lập trên Go.
+- Test lỗi ghi khóa thứ nhất, thứ hai và lỗi kéo dài, refresh rồi logout retry, chuyển tài khoản và reload. Kiểm Chrome với tài khoản thử, đối chiếu SQL, bảo đảm phiên khác không bị ảnh hưởng. Chạy lại Node, TypeScript, ESLint, build, M4-F01b và M4-F05 trước khi tái duyệt M4-08.
+- Rollback riêng thay đổi Dashboard nếu mất khả năng đăng nhập, thử lại hoặc đăng xuất phiên đúng. Mở lại finding và không chuyển M5 nếu chưa đủ bằng chứng.
+- Kết quả M4-04/05/07 ngày 14/12/2026. Dashboard ghi một lần vào admin_session thay hai lần ghi token. Đọc được phiên cũ, kiểm tra phiên gốc trước khi dùng cặp dự phòng. Node 15/15, TypeScript, ESLint trên 5 file và Vite build đạt. Chrome đạt cả hai thứ tự M4-F05, 401/500 và 403 M4-F01b, hai ca M4-F06. PostgreSQL 4/4 đã thu hồi. Xem checkpoint trong MIGRATION_PROGRESS.md và [tái duyệt M4-08](reviews/M4_INDEPENDENT_REVIEW.md).
